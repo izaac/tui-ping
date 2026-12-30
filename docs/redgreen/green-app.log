@@ -1,0 +1,9 @@
+PASS: header matched: TUI Ping Monitor
+PASS: stats matched: sent
+PASS: child exited before watchdog deadline
+PASS: exit status 0 (got  0)
+PASS: captured ESC[?1049h (alt screen enter)
+PASS: captured ESC[?1049l (alt screen leave)
+PASS: captured ESC[?25l (cursor hide)
+PASS: captured ESC[?25h (cursor show)
+RESULT: PASS

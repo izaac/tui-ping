@@ -1,0 +1,10 @@
+PASS: header matched: Hello
+PASS: child exited before watchdog deadline
+PASS: exit status 0 (got  0)
+PASS: captured ESC[?1049h (alt screen enter)
+PASS: captured ESC[?1049l (alt screen leave)
+PASS: captured ESC[?25l (cursor hide)
+PASS: captured ESC[?25h (cursor show)
+  detail: died=FALSE status= 0 surviving=TRUE
+FAIL: orphan teardown: bridge exits 0 within 5 s, no 'sleep 31.5' left
+RESULT: FAIL ( 1 check(s) failed)

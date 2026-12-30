@@ -1,0 +1,53 @@
+--  Ping_Stats: running latency statistics and a bounded rolling window of
+--  recent samples. Pure logic, headless-testable.
+
+with Ping_Parse;
+
+package Ping_Stats is
+
+   --  Number of samples kept in the rolling window.
+   Max_Window : constant := 200;
+
+   type Stats is record
+      Sent    : Natural := 0;
+      Lost    : Natural := 0;
+      Min_Ms  : Float := 0.0;
+      Avg_Ms  : Float := 0.0;
+      Max_Ms  : Float := 0.0;
+      Last_Ms : Float := 0.0;
+   end record;
+
+   --  Folds one parsed sample into the running totals. Lost samples only
+   --  bump Sent and Lost; latency math uses received samples.
+   procedure Add (S : in out Stats; X : Ping_Parse.Sample) with
+     Post =>
+       S.Sent = S'Old.Sent + 1
+       and then (if X.Lost then S.Lost = S'Old.Lost + 1
+                 else S.Lost = S'Old.Lost);
+
+   function Received (S : Stats) return Natural is (S.Sent - S.Lost);
+
+   type Sample_Array is array (Positive range <>) of Ping_Parse.Sample;
+
+   --  Ring buffer of the newest Max_Window samples. At (1) is the oldest
+   --  sample still shown, At (Length) is the newest.
+   type History is record
+      Items : Sample_Array (1 .. Max_Window) :=
+        [others => (Seq => 0, Time_Ms => 0.0, Lost => False)];
+      Count : Natural := 0;
+      Next  : Natural := 0;
+   end record;
+
+   procedure Push (H : in out History; X : Ping_Parse.Sample) with
+     Post => H.Count = Natural'Min (H'Old.Count + 1, Max_Window);
+
+   function Length (H : History) return Natural is (H.Count);
+
+   function Element
+     (H : History; I : Positive) return Ping_Parse.Sample with
+     Pre => I <= H.Count;
+
+   --  Largest received latency in the window, or 0.0 when none.
+   function Window_Max (H : History) return Float;
+
+end Ping_Stats;

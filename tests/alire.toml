@@ -1,0 +1,16 @@
+name = "tui_ping_tests"
+description = "Headless test suite for tui_ping"
+version = "0.1.0-dev"
+authors = ["Izaac Zavaleta"]
+maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
+licenses = "MIT"
+tags = ["tui", "ping", "tests"]
+
+executables = ["tui_ping_tests"]
+
+[[depends-on]]
+tui_ping = "*"
+aunit = "^27.0.0"
+
+[[pins]]
+tui_ping = { path = '..' }

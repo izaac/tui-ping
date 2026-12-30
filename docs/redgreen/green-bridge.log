@@ -1,0 +1,5 @@
+command: sleep 0.5 | pty_bridge sh -c 'trap "" HUP; sleep 30 & exit 0'  (bound 10s)
+bridge: <home>/repos/tui/tests/interactive/bin/pty_bridge
+exit_code: 0
+elapsed_seconds: 0.55
+surviving_sleep_pids: none

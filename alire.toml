@@ -1,0 +1,22 @@
+name = "tui_ping"
+description = "Ping monitor test app for the tui library"
+version = "0.1.0-dev"
+
+authors = ["Izaac Zavaleta"]
+maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
+licenses = "MIT"
+website = ""
+tags = ["tui", "ping", "example"]
+
+executables = ["tui_ping"]
+
+[[depends-on]]
+tui = "~0.1.0-dev"
+
+[[pins]]
+tui = { path='../tui' }
+
+# alr 2.x uses test actions; the [test] section is a 3.0-only feature.
+[[actions]]
+type = "test"
+command = ["sh", "tests/run_all.sh"]

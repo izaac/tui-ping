@@ -1,0 +1,14 @@
+name = "tui_ping_interactive"
+description = "Pty integration driver for tui_ping"
+version = "0.1.0-dev"
+authors = ["Izaac Zavaleta"]
+maintainers = ["Izaac Zavaleta <izaac@linux.com>"]
+licenses = "MIT"
+tags = ["tui", "ping", "tests", "pty"]
+executables = ["pty_driver", "pty_bridge"]
+
+[[depends-on]]
+tui_ping = "*"
+
+[[pins]]
+tui_ping = { path = "../.." }
