@@ -66,6 +66,9 @@ procedure Tui_Ping is
    Summary : Ping_Stats.Stats;
    Hist    : Ping_Stats.History;
 
+   function Img (N : Natural) return String;
+   function Ms (V : Float) return String;
+
    function Img (N : Natural) return String is
      (Ada.Strings.Fixed.Trim
         (Natural'Image (N), Ada.Strings.Both));
@@ -76,6 +79,8 @@ procedure Tui_Ping is
       Float_IO.Put (Buf, V, Aft => 1, Exp => 0);
       return Ada.Strings.Fixed.Trim (Buf, Ada.Strings.Both);
    end Ms;
+
+   procedure Render (F : in out Tui.Terminal.Frame);
 
    procedure Render (F : in out Tui.Terminal.Frame) is
       Area   : constant Tui.Geometry.Rect := Tui.Terminal.Area (F);
@@ -206,6 +211,9 @@ procedure Tui_Ping is
    Alive        : Boolean := True;
    Line         : String (1 .. 512);
    Last         : Natural;
+
+   procedure Close_Ping;
+   procedure Free_Args;
 
    procedure Close_Ping is
    begin

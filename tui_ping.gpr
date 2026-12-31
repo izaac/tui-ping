@@ -8,8 +8,15 @@ project Tui_Ping is
    for Main use ("tui_ping.adb");
 
    package Compiler is
-      for Default_Switches ("Ada") use
-        Tui_Ping_Config.Ada_Compiler_Switches & ("-gnat2022");
+      case Tui_Ping_Config.Build_Profile is
+         when "validation" =>
+            for Default_Switches ("Ada") use
+              Tui_Ping_Config.Ada_Compiler_Switches &
+              ("-gnat2022", "-gnatwa", "-gnatwe", "-gnaty3", "-gnatyM79", "-gnaty");
+         when others =>
+            for Default_Switches ("Ada") use
+              Tui_Ping_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnatwa");
+      end case;
    end Compiler;
 
    package Binder is

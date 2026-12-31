@@ -33,6 +33,10 @@ jobs:
         working-directory: tui-ping
         run: alr build
 
+      - name: Validate (warnings as errors, style checks)
+        working-directory: tui-ping
+        run: alr build --validation
+
       - name: Test
         working-directory: tui-ping
         run: alr test
