@@ -18,8 +18,14 @@ STAGE="$ROOT/packaging/.stage"
 case "$ARCH" in
    amd64|arm64) ;;
    x86_64) ARCH=amd64 ;;
-   aarch64|arm64) ARCH=arm64 ;;
+   aarch64) ARCH=arm64 ;;
    *) ;;
+esac
+# RPM uses the canonical architecture names, not Debian's.
+case "$ARCH" in
+   amd64) RPM_ARCH=x86_64 ;;
+   arm64) RPM_ARCH=aarch64 ;;
+   *) RPM_ARCH=$ARCH ;;
 esac
 
 rm -rf "$STAGE"
@@ -55,7 +61,7 @@ EOF
    rpm)
       rm -f "$ROOT"/tui-ping-*.rpm
       mkdir -p "$ROOT/dist"
-      fpm -s dir -t rpm -n tui-ping -v "$VERSION" --architecture "$ARCH" \
+      fpm -s dir -t rpm -n tui-ping -v "$VERSION" --architecture "$RPM_ARCH" \
          --maintainer "Izaac Zavaleta <izaac@linux.com>" \
          --url "https://github.com/izaac/tui-ping" \
          --license MIT --category net \

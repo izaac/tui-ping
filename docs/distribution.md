@@ -41,7 +41,10 @@ it to `$out/share/man/man1/tui-ping.1.gz`), so `man tui-ping` works after instal
 - `packaging/smoke-pty.sh`: runs installed /usr/bin/tui_ping under script(1), strips ANSI cells,
   asserts header and braille bytes, quits on q.
 - `.github/workflows/packages.yml`: builds packages, then installs and pty-smokes them in
-  debian:stable, ubuntu:24.04, rockylinux:9 and aclemons/slackware:15.0 containers.
+  debian:stable, ubuntu:24.04, rockylinux:9 and aclemons/slackware:current containers. Slackware
+  tracks current (its glibc runs binaries built on ubuntu-latest; Slackware 15.0's glibc 2.33
+  cannot). The Slackware job always checks `tui_ping --version` runs, then the pty smoke when `ping`
+  is present.
 - `packaging/apt-repo.sh` + `.github/workflows/apt.yml`: signed static APT repo (dpkg-scanpackages +
   apt-ftparchive + gpg clearsign), published to gh-pages on tags. Needs repo secret APT_GPG_KEY
   (armored private key), optional APT_GPG_KEY_ID; enable Pages for gh-pages.

@@ -110,7 +110,9 @@ jobs:
     timeout-minutes: 15
     runs-on: ubuntu-latest
     container:
-      image: aclemons/slackware:15.0
+      # Track Slackware current: its glibc runs binaries built on
+      # ubuntu-latest (Slackware 15.0 glibc 2.33 cannot).
+      image: aclemons/slackware:current
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -126,10 +128,11 @@ jobs:
           test -x /usr/bin/tui_ping
       - name: Smoke pty
         run: |
+          /usr/bin/tui_ping --version | grep -Eq '^tui-ping [0-9]+\.[0-9]+\.[0-9]+$'
           if command -v ping >/dev/null 2>&1; then
             sh smoke/smoke-pty.sh /usr/bin/tui_ping 127.0.0.1
           else
             echo "SKIP pty smoke: ping not present in the base image"
             grep -q 'tui_ping' /var/log/packages/tui-ping-* || exit 1
-            echo "PASS: package installed"
+            echo "PASS: package installed and binary runs"
           fi
