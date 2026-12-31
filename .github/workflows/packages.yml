@@ -1,0 +1,135 @@
+name: Packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: tui-ping
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: izaac/tui
+          ref: main
+          path: tui
+      - uses: alire-project/setup-alire@v6
+      - name: Build release binary
+        working-directory: tui-ping
+        run: alr build --release
+      - name: Verify runtime linkage (libgnat must be static)
+        working-directory: tui-ping
+        run: |
+          if ldd bin/tui_ping | grep -q libgnat; then
+            echo "libgnat is dynamically linked" >&2
+            exit 1
+          fi
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev rpm ruby ruby-dev build-essential
+          sudo gem install fpm --no-document
+      - name: Build packages
+        working-directory: tui-ping
+        run: |
+          chmod +x packaging/package.sh
+          for fmt in deb rpm slackware tarball; do
+            packaging/package.sh 0.1.0 amd64 "$fmt"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: |
+            tui-ping/*.deb
+            tui-ping/*.rpm
+            tui-ping/*.tgz
+            tui-ping/*.tar.gz
+      - name: Upload smoke script
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke
+          path: tui-ping/packaging/smoke-pty.sh
+
+  install-deb:
+    needs: build-packages
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:stable', 'ubuntu:24.04']
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: pkg
+      - uses: actions/download-artifact@v8
+        with:
+          name: smoke
+          path: smoke
+      - name: Install deb
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./pkg/tui-ping_*.deb iputils-ping
+      - name: Smoke pty
+        run: sh smoke/smoke-pty.sh /usr/bin/tui_ping 127.0.0.1
+
+  install-rpm:
+    needs: build-packages
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    container:
+      image: rockylinux/rockylinux:9
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: pkg
+      - uses: actions/download-artifact@v8
+        with:
+          name: smoke
+          path: smoke
+      - name: Install rpm
+        run: dnf install -y ./pkg/tui-ping-*.rpm iputils
+      - name: Smoke pty
+        run: sh smoke/smoke-pty.sh /usr/bin/tui_ping 127.0.0.1
+
+  install-slackware:
+    needs: build-packages
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    container:
+      image: aclemons/slackware:15.0
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: pkg
+      - uses: actions/download-artifact@v8
+        with:
+          name: smoke
+          path: smoke
+      - name: Install Slackware tgz
+        run: |
+          installpkg pkg/tui-ping-*.tgz
+          test -x /usr/bin/tui_ping
+      - name: Smoke pty
+        run: |
+          if command -v ping >/dev/null 2>&1; then
+            sh smoke/smoke-pty.sh /usr/bin/tui_ping 127.0.0.1
+          else
+            echo "SKIP pty smoke: ping not present in the base image"
+            grep -q 'tui_ping' /var/log/packages/tui-ping-* || exit 1
+            echo "PASS: package installed"
+          fi

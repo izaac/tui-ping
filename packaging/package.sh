@@ -32,6 +32,7 @@ cp "$ROOT/docs/parity.md" "$ROOT/docs/distribution.md" \
 
 case "$FORMAT" in
    deb)
+      rm -f "$ROOT/tui-ping_${VERSION}_${ARCH}.deb"
       mkdir -p "$STAGE/DEBIAN"
       cat > "$STAGE/DEBIAN/control" <<EOF
 Package: tui-ping
@@ -49,15 +50,18 @@ EOF
          "$ROOT/tui-ping_${VERSION}_${ARCH}.deb"
       ;;
    rpm)
+      rm -f "$ROOT"/tui-ping-*.rpm
       mkdir -p "$ROOT/dist"
       fpm -s dir -t rpm -n tui-ping -v "$VERSION" --architecture "$ARCH" \
          --maintainer "Izaac Zavaleta <izaac@linux.com>" \
          --url "https://github.com/izaac/tui-ping" \
+         --license MIT --category net \
          --description "Terminal ping monitor in Ada, built on the tui library" \
          --depends glibc \
          -C "$STAGE" usr
       ;;
    slackware)
+      rm -f "$ROOT/tui-ping-${VERSION}-${ARCH}-1.tgz"
       mkdir -p "$STAGE/install"
       cat > "$STAGE/install/slack-desc" <<'EOF'
 tui-ping: tui-ping (terminal ping monitor in Ada)
@@ -75,6 +79,7 @@ EOF
          "$ROOT/tui-ping-${VERSION}-${ARCH}-1.tgz" usr install)
       ;;
    tarball)
+      rm -f "$ROOT/tui-ping-${VERSION}-${ARCH}.tar.gz"
       tar czf "$ROOT/tui-ping-${VERSION}-${ARCH}.tar.gz" -C "$STAGE" usr
       ;;
    *)

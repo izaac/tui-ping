@@ -1,0 +1,69 @@
+name: APT Repo
+
+# Draft: publishes a signed static APT repo to the gh-pages branch on tags.
+# Needs repository secrets APT_GPG_KEY (ASCII-armored private key) and
+# optional APT_GPG_KEY_ID (defaults to the only secret key); enable GitHub
+# Pages for the gh-pages branch once.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-apt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: tui-ping
+      # The app pins the library via ../tui.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: izaac/tui
+          ref: main
+          path: tui
+      - uses: alire-project/setup-alire@v6
+      - name: Build and package deb
+        working-directory: tui-ping
+        run: |
+          alr build --release
+          chmod +x packaging/package.sh packaging/apt-repo.sh
+          version=$(sed -n 's/^version = "\(.*\)-.*"/\1/p' alire.toml)
+          packaging/package.sh "$version" amd64 deb
+      - name: Import signing key
+        env:
+          APT_GPG_KEY: ${{ secrets.APT_GPG_KEY }}
+          APT_GPG_KEY_ID: ${{ secrets.APT_GPG_KEY_ID }}
+        run: |
+          if [ -z "$APT_GPG_KEY" ]; then
+            echo "missing secret APT_GPG_KEY" >&2
+            exit 1
+          fi
+          printf '%s' "$APT_GPG_KEY" | gpg --batch --import
+          key_id=${APT_GPG_KEY_ID:-$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1=="sec"{print $5; exit}')}
+          echo "GPG_KEY_ID=$key_id" >> "$GITHUB_ENV"
+      - name: Build APT repository
+        working-directory: tui-ping
+        run: packaging/apt-repo.sh . ../apt-out
+      - name: Publish to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --branch gh-pages \
+            "https://x-access-token:${GH_TOKEN}@github.com/izaac/tui-ping.git" site 2>/dev/null || {
+            mkdir site
+            cd site
+            git init -b gh-pages
+            git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/izaac/tui-ping.git"
+          }
+          cp -r apt-out/. site/
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish APT repository for ${GITHUB_REF_NAME}" || true
+          git push origin gh-pages
