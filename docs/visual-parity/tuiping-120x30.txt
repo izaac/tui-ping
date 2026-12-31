@@ -1,0 +1,30 @@
+TUI Ping Monitor  target: 1.1.1.1
+                                                                                                                 ⢀⡕  ⡕
+                                                                                                                 ⡪⢪ ⢪⢥
+                                                                                                                ⢠⠅⠪⡀⡚⢪
+                                                                                                              ⡐⢀⠕  ⠵⠅⢪
+                                                                                                            ⢕⢨⢫⡪     ⠊⡐
+                                                                                                            ⠪⡪ ⠅      ⡕
+                                                                                                             ⠅
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                           x
+
+
+sent 12  lost 1  min 25.4 ms
+avg 29.8 ms  max 34.9 ms  last 26.5s
+q to quit

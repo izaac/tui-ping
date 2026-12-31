@@ -37,6 +37,10 @@ jobs:
         working-directory: tui-ping
         run: alr build --validation
 
+      - name: Test capture tools
+        working-directory: tui-ping
+        run: python3 tools/test_ansi_screen.py
+
       - name: Test
         working-directory: tui-ping
         run: alr test
