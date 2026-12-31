@@ -22,7 +22,7 @@
     packages = forAllSystems (pkgs: let
       tui-ping = pkgs.stdenv.mkDerivation {
         pname = "tui-ping";
-        version = "0.1.0";
+        version = "0.1.1";
         src = ./.;
 
         nativeBuildInputs = [pkgs.gnat pkgs.gprbuild];
@@ -42,7 +42,7 @@
 
           cat > "$TMPDIR/work/tui/config/tui_config.gpr" <<EOF
           abstract project Tui_Config is
-             Crate_Version := "0.1.0";
+             Crate_Version := "0.1.1";
              Alire_Host_OS := "$host_os";
              Ada_Compiler_Switches := External_As_List ("ADAFLAGS", " ");
              Ada_Compiler_Switches := Ada_Compiler_Switches &
@@ -56,7 +56,7 @@
           pragma Style_Checks (Off);
           package Tui_Config is
              pragma Pure;
-             Crate_Version : constant String := "0.1.0";
+             Crate_Version : constant String := "0.1.1";
              Alire_Host_OS : constant String := "$host_os";
              type Build_Profile_Kind is (release, validation, development);
              Build_Profile : constant Build_Profile_Kind := release;
@@ -66,7 +66,7 @@
           cat > "$TMPDIR/work/tui-ping/config/tui_ping_config.gpr" <<EOF
           with "tui.gpr";
           abstract project Tui_Ping_Config is
-             Crate_Version := "0.1.0";
+             Crate_Version := "0.1.1";
              Alire_Host_OS := "$host_os";
              Ada_Compiler_Switches := External_As_List ("ADAFLAGS", " ");
              Ada_Compiler_Switches := Ada_Compiler_Switches &
@@ -80,7 +80,7 @@
           pragma Style_Checks (Off);
           package Tui_Ping_Config is
              pragma Pure;
-             Crate_Version : constant String := "0.1.0";
+             Crate_Version : constant String := "0.1.1";
              Alire_Host_OS : constant String := "$host_os";
              type Build_Profile_Kind is (release, validation, development);
              Build_Profile : constant Build_Profile_Kind := release;

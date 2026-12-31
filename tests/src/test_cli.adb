@@ -209,8 +209,8 @@ package body Test_Cli is
          return False;
       end Contains;
    begin
-      Assert (Same (Version, "0.1.0"), "version matches alire.toml");
-      Assert (Version_Text = "tui-ping 0.1.0", "version banner");
+      Assert (Same (Version, "0.1.1"), "version matches alire.toml");
+      Assert (Version_Text = "tui-ping 0.1.1", "version banner");
       Assert (Contains (Help, "Usage: tui-ping [OPTIONS] [HOST]"),
               "help shows usage line");
       Assert (Contains (Help, "-h, --help"), "help lists --help");
