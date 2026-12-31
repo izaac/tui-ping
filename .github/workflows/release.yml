@@ -59,3 +59,44 @@ jobs:
             tui-ping/tui-ping-*.tgz
             tui-ping/tui-ping-*.tar.gz
             tui-ping/SHA256SUMS
+
+  release-macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: tui-ping
+      # The app pins the library via ../tui.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: izaac/tui
+          ref: main
+          path: tui
+      - uses: alire-project/setup-alire@v6
+      - name: Build release binary
+        working-directory: tui-ping
+        run: |
+          alr build --release
+          # The Mach-O binary must only link libSystem (libgnat is static).
+          if otool -L bin/tui_ping | tail -n +2 | grep -v libSystem; then
+            echo "unexpected dynamic dependency in macOS binary" >&2
+            exit 1
+          fi
+          file bin/tui_ping
+      - name: Package macOS tarball
+        working-directory: tui-ping
+        run: |
+          version=$(sed -n 's/^version = "\([0-9.]*\).*"/\1/p' alire.toml)
+          arch=$(uname -m)
+          tar czf "tui-ping-${version}-darwin-${arch}.tar.gz" \
+            bin/tui_ping README.md LICENSE-MIT docs/parity.md docs/distribution.md
+          shasum -a 256 "tui-ping-${version}-darwin-${arch}.tar.gz" \
+            > SHA256SUMS.darwin-${arch}
+          cat SHA256SUMS.darwin-${arch}
+      - name: Publish macOS assets to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            tui-ping/tui-ping-*-darwin-*.tar.gz
+            tui-ping/SHA256SUMS.darwin-*

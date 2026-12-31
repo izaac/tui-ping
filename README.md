@@ -55,8 +55,15 @@ this dotfiles collection does exactly that and swaps `gping` for `tui-ping`.
 
 ### macOS
 
-Prebuilt macOS binaries are not published yet. With Nix, `nix run` above
-works. Without Nix, build from source with Alire (below).
+Prebuilt Apple Silicon tarballs are attached to releases as
+`tui-ping-0.1.0-darwin-arm64.tar.gz` (the binary links only libSystem):
+
+    tar xzf tui-ping-0.1.0-darwin-arm64.tar.gz bin/tui_ping
+    sudo mkdir -p /usr/local/bin
+    sudo install -m 755 bin/tui_ping /usr/local/bin/tui_ping
+
+With Nix, `nix run github:izaac/tui-ping` works too. Without either, build
+from source with Alire (below).
 
 ### APT repository
 
