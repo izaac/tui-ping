@@ -102,14 +102,15 @@ package body Ping_Render is
    end Put_Glyph;
 
    procedure Render
-     (F              : in out Tui.Terminal.Frame;
-      Target         : String;
-      Summary        : Ping_Stats.Stats;
-      Hist           : Ping_Stats.History;
-      Now            : Ada.Calendar.Time;
-      Window_Seconds : Positive := 30;
-      Y_Min          : Float := 0.0;
-      Y_Max          : Float := 0.0)
+     (F                : in out Tui.Terminal.Frame;
+      Target           : String;
+      Summary          : Ping_Stats.Stats;
+      Hist             : Ping_Stats.History;
+      Now              : Ada.Calendar.Time;
+      Window_Seconds   : Positive := 30;
+      Y_Min            : Float := 0.0;
+      Y_Max            : Float := 0.0;
+      Interval_Seconds : Float := 1.0)
    is
       Area : constant Tui.Geometry.Rect := Tui.Terminal.Area (F);
       W    : constant Natural := Natural (Area.Width);
@@ -261,18 +262,33 @@ package body Ping_Render is
                        Cols => Tui.Canvas.Dot_Size (Plot_Cols));
                   Max_Dots : constant Natural := Graph_Rows * 4;
                   Count    : constant Natural := Ping_Stats.Length (Hist);
-                  Shown    : constant Natural :=
-                    Natural'Min (Count, Window_Seconds);
+                  K_Limit  : constant Natural :=
+                    Natural'Min (Count, Ping_Stats.Max_Window);
+                  K_Last   : Integer := -1;
                   Prev_X   : Integer := -1;
                   Prev_Y   : Integer := -1;
                begin
-                  if Shown > 0 then
+                  if Interval_Seconds > 0.0 then
+                     for K in 0 .. K_Limit - 1 loop
+                        if Float (K) * Interval_Seconds
+                          < Float (Window_Seconds)
+                        then
+                           K_Last := K;
+                        else
+                           exit;
+                        end if;
+                     end loop;
+                  end if;
+
+                  if K_Last >= 0 then
                      --  Oldest visible age first so segments run left to
                      --  right.
-                     for Age in reverse 0 .. Shown - 1 loop
+                     for K in reverse 0 .. K_Last loop
                         declare
-                           S : constant Ping_Parse.Sample :=
-                             Ping_Stats.Element (Hist, Count - Age);
+                           S   : constant Ping_Parse.Sample :=
+                             Ping_Stats.Element (Hist, Count - K);
+                           Age : constant Float :=
+                             Float (K) * Interval_Seconds;
                         begin
                            if S.Lost then
                               Prev_X := -1;
@@ -280,8 +296,11 @@ package body Ping_Render is
                            else
                               declare
                                  Frac  : constant Float :=
-                                   Float (Window_Seconds - Age)
-                                   / Float (Window_Seconds);
+                                   (if Interval_Seconds = 1.0
+                                    then Float (Window_Seconds - K)
+                                      / Float (Window_Seconds)
+                                    else (Float (Window_Seconds) - Age)
+                                      / Float (Window_Seconds));
                                  Dot_X : constant Integer :=
                                    Integer'Max
                                      (0,

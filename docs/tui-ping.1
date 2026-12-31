@@ -12,7 +12,9 @@ last, min, max, avg, jitter, p95, and timeout counts.
 .PP
 It runs the system
 .BR ping (8)
-with a one second interval and needs a real terminal. On exit, including
+with the watch interval from
+.B \-n
+(default 0.2 seconds) and needs a real terminal. On exit, including
 exceptions, raw mode and the alternate screen are restored.
 .PP
 The default target is 1.1.1.1.
@@ -30,7 +32,14 @@ Show the version string
 and exit with status 0.
 .TP
 .BR \-b " " SEC ", " \-\-buffer " " SEC ", " \-\-buffer= SEC
-Seconds shown in the graph, a positive integer (default 30).
+Seconds shown in the graph, a positive integer (default 30). The rolling
+history keeps at most 200 samples, so at the default 0.2 second interval it
+covers 40 seconds and wider windows clip to 200 samples.
+.TP
+.BR \-n " " SEC ", " \-n SEC ", " \-\-watch-interval " " SEC ", " \-\-watch-interval= SEC
+Ping interval in positive decimal seconds, up to 60 (default 0.2, matching
+the gping ping default). Controls how often the system ping runs and how
+sample ages are spaced on the graph.
 .TP
 .BR \-\-ymin " " MS ", " \-\-ymin= MS
 Bottom of the y axis in milliseconds, a nonnegative number (default 0).
@@ -75,6 +84,9 @@ Ping 192.0.2.10 with explicit end of options.
 .TP
 .B tui-ping \-b 60 example.com
 Ping example.com with a 60 second graph window.
+.TP
+.B tui-ping \-n 0.5 example.com
+Ping example.com every 0.5 seconds.
 .TP
 .B tui-ping \-\-ymin 10 \-\-ymax 100 1.1.1.1
 Pin the y axis between 10 and 100 ms.

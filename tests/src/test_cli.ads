@@ -37,6 +37,10 @@ package Test_Cli is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Zero_Min
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Watch_Interval_Options
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Watch_Interval_Rejects
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Version_And_Help_Text
      (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Cli;

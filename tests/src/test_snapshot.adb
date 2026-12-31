@@ -40,6 +40,16 @@ package body Test_Snapshot is
          Y_Max => 50.0);
    end Draw_Ping_Bounds;
 
+   procedure Draw_Ping_Interval (F : in out Tui.Terminal.Frame) is
+   begin
+      --  A 0.5 s interval gives ages 0 .. 9.5 over a 10 s window, so
+      --  20 samples spread across the width while x labels stay 10 s.
+      Ping_Render.Render
+        (F, "example.com", Fixture_Summary, Fixture_Hist,
+         Fixture_Now, Window_Seconds => 10,
+         Interval_Seconds => 0.5);
+   end Draw_Ping_Interval;
+
    function Snapshot_Path (Name : String) return String is
       --  Root `alr test` runs tests/run_all.sh, whose nested alr run may
       --  keep either the crate root or tests/ as the working directory.
@@ -71,6 +81,9 @@ package body Test_Snapshot is
       Register_Routine
         (T, Test_Ping_Fixture_Bounds'Access,
          "ping fixture bounds snapshot");
+      Register_Routine
+        (T, Test_Ping_Fixture_Interval'Access,
+         "ping fixture half second interval snapshot");
       Register_Routine
         (T, Test_Narrow_Layout'Access, "narrow frame drops stats fields");
    end Register_Tests;
@@ -171,6 +184,45 @@ package body Test_Snapshot is
                  "bounds snapshot end label is 12:00:00");
       end;
    end Test_Ping_Fixture_Bounds;
+
+   procedure Test_Ping_Fixture_Interval
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Summary : Ping_Stats.Stats;
+      Hist    : Ping_Stats.History;
+      Area    : constant Tui.Geometry.Rect :=
+        (X => 0, Y => 0, Width => 120, Height => 30);
+   begin
+      for I in 1 .. 40 loop
+         declare
+            S : constant Ping_Parse.Sample := Sample (I);
+         begin
+            Ping_Stats.Add (Summary, S);
+            Ping_Stats.Push (Hist, S);
+         end;
+      end loop;
+      Fixture_Summary := Summary;
+      Fixture_Hist := Hist;
+
+      declare
+         B   : constant Tui.Buffer.Buffer :=
+           Tui.Testing.Render (Area, Draw_Ping_Interval'Access);
+         Txt : constant String := Tui.Testing.To_Text (B);
+         Svg : constant String := Tui.Testing.To_SVG (B);
+      begin
+         Tui.Testing.Check_Snapshot
+           (Snapshot_Path ("ping_fixture_interval.txt"), Txt);
+         Tui.Testing.Check_Snapshot
+           (Snapshot_Path ("ping_fixture_interval.svg"), Svg);
+         Assert (Ada.Strings.Fixed.Index (Txt, "11:59:50") > 0,
+                 "interval snapshot start label is 11:59:50");
+         Assert (Ada.Strings.Fixed.Index (Txt, "11:59:55") > 0,
+                 "interval snapshot mid label is 11:59:55");
+         Assert (Ada.Strings.Fixed.Index (Txt, "12:00:00") > 0,
+                 "interval snapshot end label is 12:00:00");
+      end;
+   end Test_Ping_Fixture_Interval;
 
    procedure Test_Narrow_Layout
      (T : in out AUnit.Test_Cases.Test_Case'Class)

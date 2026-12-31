@@ -13,6 +13,8 @@ package Test_Snapshot is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Ping_Fixture_Bounds
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ping_Fixture_Interval
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Narrow_Layout
      (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Snapshot;

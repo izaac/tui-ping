@@ -19,7 +19,12 @@ The default target is `1.1.1.1`. Pass a host to watch something else:
   stdout piped or redirected; no terminal or `ping` spawn is needed.
 - `-v`, `-V`, `--version`: print `tui-ping 0.1.1` and exit 0.
 - `-b SEC`, `-bSEC`, `--buffer SEC`, `--buffer=SEC`: seconds shown in the graph, a positive integer
-  (default 30). For example `tui_ping -b 60 example.com`.
+  (default 30). The 200-sample history covers 40 seconds at the default 0.2 second interval, so
+  wider windows clip to 200 samples. For example `tui_ping -b 60 example.com`.
+- `-n SEC`, `-nSEC`, `--watch-interval SEC`, `--watch-interval=SEC`: ping interval in positive
+  decimal seconds, up to 60 (default 0.2, matching the gping ping default). It sets the system
+  `ping -i` interval and the spacing of sample ages on the graph. For example
+  `tui_ping -n 0.5 example.com`.
 - `--ymin MS`, `--ymin=MS`: bottom of the y axis in milliseconds, a nonnegative number (default 0).
   For example `tui_ping --ymin 10 1.1.1.1`.
 - `--ymax MS`, `--ymax=MS`: top of the y axis in milliseconds, a number greater than 0 (default:
@@ -125,9 +130,9 @@ The nixos-config setup in this collection already replaces `gping` with `tui-pin
 
 ## What it shows
 
-- Braille line graph of the last 30 seconds of latency (change the window with `-b`), newest on the
-  right, with a left y-axis gutter in ms (set bounds with `--ymin`, `--ymax` or `-0`), a `│` axis
-  column and `└───` bottom edge
+- Braille line graph of the last 30 seconds of latency (change the window with `-b` and the sampling
+  interval with `-n`), newest on the right, with a left y-axis gutter in ms (set bounds with
+  `--ymin`, `--ymax` or `-0`), a `│` axis column and `└───` bottom edge
 - Three `HH:MM:SS` time labels under the graph (start, middle, end)
 - Top line with the target on the left and right-aligned stats: `last`, `min`, `max`, `avg`, `jtr`,
   `p95` and `t/o` in ms with 3 decimals; low priority fields drop on narrow terminals instead of
@@ -149,8 +154,9 @@ harness which checks the target header, `last` stats, braille output, clean exit
 restore.
 
 The snapshot tests compare `tests/snapshots/tui-ping/ping_fixture.txt` (UTF-8 plain text) and
-`ping_fixture.svg`, plus `ping_fixture_bounds.txt` and `ping_fixture_bounds.svg` for a 10 second
-window with fixed y bounds, against the golden files. Regenerate them with
+`ping_fixture.svg`, `ping_fixture_bounds.txt` and `ping_fixture_bounds.svg` for a 10 second window
+with fixed y bounds, and `ping_fixture_interval.txt` and `ping_fixture_interval.svg` for a 10 second
+window at a 0.5 second interval, against the golden files. Regenerate them with
 `UPDATE_SNAPSHOTS=1 alr test`; a mismatch prints a line diff and fails the suite. Design notes and
 the gping parity tracker live in `docs/`.
 

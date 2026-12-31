@@ -75,19 +75,47 @@ begin
       Summary : Ping_Stats.Stats;
       Hist    : Ping_Stats.History;
 
+      function Format_Interval (V : Float) return String;
+
+      function Format_Interval (V : Float) return String is
+         package Float_IO is new Ada.Text_IO.Float_IO (Float);
+         Buf   : String (1 .. 32);
+         Start : Natural := 0;
+         Last  : Natural;
+      begin
+         Float_IO.Put (Buf, V, Aft => 6, Exp => 0);
+         for I in Buf'Range loop
+            if Start = 0 and then Buf (I) /= ' ' then
+               Start := I;
+            end if;
+         end loop;
+         Last := Buf'Last;
+         while Start > 0 and then Last >= Start
+           and then (Buf (Last) = '0' or else Buf (Last) = '.')
+         loop
+            Last := Last - 1;
+         end loop;
+         if Start = 0 or else Last < Start then
+            return "0";
+         end if;
+         return Buf (Start .. Last);
+      end Format_Interval;
+
       procedure Render (F : in out Tui.Terminal.Frame);
 
       procedure Render (F : in out Tui.Terminal.Frame) is
       begin
          Ping_Render.Render
            (F, Target_Str, Summary, Hist, Ada.Calendar.Clock,
-            Result.Window_Seconds, Result.Y_Min, Result.Y_Max);
+            Result.Window_Seconds, Result.Y_Min, Result.Y_Max,
+            Result.Interval_Seconds);
       end Render;
 
       Ping_Path    : GNAT.OS_Lib.String_Access :=
         GNAT.OS_Lib.Locate_Exec_On_Path ("ping");
       Arg_Interval : GNAT.OS_Lib.String_Access := new String'("-i");
-      Arg_Count    : GNAT.OS_Lib.String_Access := new String'("1");
+      Arg_Count    : GNAT.OS_Lib.String_Access :=
+        new String'(Format_Interval (Result.Interval_Seconds));
       Arg_Target   : GNAT.OS_Lib.String_Access := new String'(Target_Str);
       Args         : constant GNAT.OS_Lib.Argument_List :=
         [Arg_Interval, Arg_Count, Arg_Target];

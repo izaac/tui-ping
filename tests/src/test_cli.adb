@@ -45,6 +45,12 @@ package body Test_Cli is
       Register_Routine
         (T, Test_Zero_Min'Access, "-0 sets explicit zero minimum");
       Register_Routine
+        (T, Test_Watch_Interval_Options'Access,
+         "Watch interval option forms");
+      Register_Routine
+        (T, Test_Watch_Interval_Rejects'Access,
+         "Invalid watch intervals rejected");
+      Register_Routine
         (T, Test_Version_And_Help_Text'Access,
          "Version constant and help text content");
    end Register_Tests;
@@ -77,6 +83,8 @@ package body Test_Cli is
       Assert (R.Window_Seconds = 30, "default window is 30 seconds");
       Assert (R.Y_Min = 0.0, "default y minimum is zero");
       Assert (R.Y_Max = 0.0, "default y maximum is auto");
+      Assert (R.Interval_Seconds = 0.2,
+              "default watch interval is 0.2 seconds");
    end Test_Empty_Args_Default_Run;
 
    procedure Test_Single_Target
@@ -349,6 +357,68 @@ package body Test_Cli is
               "-0 resets an earlier --ymin");
    end Test_Zero_Min;
 
+   procedure Test_Watch_Interval_Options
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      A : constant Parse_Result :=
+        Parse ([1 => Arg ("-n"), 2 => Arg ("0.5")]);
+      B : constant Parse_Result := Parse ([1 => Arg ("-n0.5")]);
+      C : constant Parse_Result := Parse ([1 => Arg ("--watch-interval=1")]);
+      D : constant Parse_Result :=
+        Parse ([1 => Arg ("--watch-interval"), 2 => Arg ("2")]);
+      E : constant Parse_Result :=
+        Parse ([1 => Arg ("-n"), 2 => Arg ("0.25"),
+                3 => Arg ("example.com")]);
+   begin
+      Assert (A.Action = Run and then A.Interval_Seconds = 0.5,
+              "-n 0.5 sets a half second interval");
+      Assert (B.Action = Run and then B.Interval_Seconds = 0.5,
+              "-n0.5 attaches the value");
+      Assert (C.Action = Run and then C.Interval_Seconds = 1.0,
+              "--watch-interval=1 accepts the equals form");
+      Assert (D.Action = Run and then D.Interval_Seconds = 2.0,
+              "--watch-interval 2 sets a two second interval");
+      Assert (E.Action = Run and then E.Interval_Seconds = 0.25
+                and then To_String (E.Target) = "example.com",
+              "watch interval combines with a target");
+   end Test_Watch_Interval_Options;
+
+   procedure Test_Watch_Interval_Rejects
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      Zero      : constant Parse_Result :=
+        Parse ([1 => Arg ("-n"), 2 => Arg ("0")]);
+      Negative  : constant Parse_Result :=
+        Parse ([1 => Arg ("-n"), 2 => Arg ("-1")]);
+      Garbage   : constant Parse_Result :=
+        Parse ([1 => Arg ("-n"), 2 => Arg ("abc")]);
+      Too_Large : constant Parse_Result :=
+        Parse ([1 => Arg ("-n"), 2 => Arg ("100")]);
+      Two_Dots  : constant Parse_Result :=
+        Parse ([1 => Arg ("-n"), 2 => Arg ("1.2.3")]);
+      Missing   : constant Parse_Result := Parse ([1 => Arg ("-n")]);
+      Empty     : constant Parse_Result :=
+        Parse ([1 => Arg ("--watch-interval=")]);
+      Nan       : constant Parse_Result :=
+        Parse ([1 => Arg ("-n"), 2 => Arg ("nan")]);
+   begin
+      Assert (Zero.Action = Bad_Args, "-n 0 rejected");
+      Assert (To_String (Zero.Message) = "invalid watch interval: 0",
+              "zero interval message names the value");
+      Assert (Negative.Action = Bad_Args, "-n -1 rejected");
+      Assert (Garbage.Action = Bad_Args, "-n abc rejected");
+      Assert (Too_Large.Action = Bad_Args, "-n 100 rejected");
+      Assert (Two_Dots.Action = Bad_Args, "multi-dot interval rejected");
+      Assert (Missing.Action = Bad_Args, "-n without a value rejected");
+      Assert (To_String (Missing.Message)
+                = "option requires an argument: -n",
+              "missing interval message names the option");
+      Assert (Empty.Action = Bad_Args, "empty --watch-interval= rejected");
+      Assert (Nan.Action = Bad_Args, "NaN interval rejected");
+   end Test_Watch_Interval_Rejects;
+
    procedure Test_Version_And_Help_Text
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
@@ -383,6 +453,9 @@ package body Test_Cli is
       Assert (Contains (Help, "-v, -V, --version"),
               "help lists version flags");
       Assert (Contains (Help, "-b"), "help lists -b");
+      Assert (Contains (Help, "-n"), "help lists -n");
+      Assert (Contains (Help, "--watch-interval"),
+              "help lists --watch-interval");
       Assert (Contains (Help, "--ymin"), "help lists --ymin");
       Assert (Contains (Help, "--ymax"), "help lists --ymax");
       Assert (Contains (Help, "1.1.1.1"), "help lists default host");

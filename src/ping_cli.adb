@@ -9,6 +9,7 @@ package body Ping_CLI is
    function Parse_Positive (S : String; Value : out Positive)
      return Boolean;
    function Parse_Ms (S : String; Value : out Float) return Boolean;
+   function Parse_Interval (S : String; Value : out Float) return Boolean;
 
    function Parse_Positive (S : String; Value : out Positive) return Boolean
    is
@@ -90,6 +91,19 @@ package body Ping_CLI is
       end;
       return True;
    end Parse_Ms;
+
+   function Parse_Interval (S : String; Value : out Float) return Boolean is
+      Total : Long_Float;
+   begin
+      if not Parse_Ms (S, Value) then
+         return False;
+      end if;
+      Total := Long_Float (Value);
+      if Total <= 0.0 or else Total > 60.0 then
+         return False;
+      end if;
+      return True;
+   end Parse_Interval;
 
    function Parse (Args : String_List) return Parse_Result is
       Result    : Parse_Result;
@@ -182,6 +196,55 @@ package body Ping_CLI is
                      return Bad ("invalid buffer value: " & Raw);
                   end if;
                   Result.Window_Seconds := Secs;
+               end;
+               I := I + 1;
+            elsif not End_Opts
+              and then (Arg = "-n" or else Arg = "--watch-interval")
+            then
+               if I = Args'Last then
+                  return Bad ("option requires an argument: " & Arg);
+               end if;
+               I := I + 1;
+               declare
+                  Raw : constant String := To_String (Args (I));
+                  Val : Float;
+               begin
+                  if not Parse_Interval (Raw, Val) then
+                     return Bad ("invalid watch interval: " & Raw);
+                  end if;
+                  Result.Interval_Seconds := Val;
+               end;
+               I := I + 1;
+            elsif not End_Opts
+              and then Arg'Length > 2
+              and then Arg (Arg'First .. Arg'First + 1) = "-n"
+            then
+               declare
+                  Raw : constant String :=
+                    Arg (Arg'First + 2 .. Arg'Last);
+                  Val : Float;
+               begin
+                  if not Parse_Interval (Raw, Val) then
+                     return Bad ("invalid watch interval: " & Raw);
+                  end if;
+                  Result.Interval_Seconds := Val;
+               end;
+               I := I + 1;
+            elsif not End_Opts
+              and then Arg'Length >= 17
+              and then Arg (Arg'First .. Arg'First + 16) = "--watch-interval="
+            then
+               declare
+                  Raw : constant String :=
+                    (if Arg'Length > 17
+                     then Arg (Arg'First + 17 .. Arg'Last)
+                     else "");
+                  Val : Float;
+               begin
+                  if not Parse_Interval (Raw, Val) then
+                     return Bad ("invalid watch interval: " & Raw);
+                  end if;
+                  Result.Interval_Seconds := Val;
                end;
                I := I + 1;
             elsif not End_Opts
@@ -295,6 +358,8 @@ package body Ping_CLI is
         "Options:" & Latin_1.LF &
         "  -b, --buffer SEC    Seconds shown in the graph (default:" &
         " 30)" & Latin_1.LF &
+        "  -n, --watch-interval SEC" &
+        "  Ping interval in seconds (default: 0.2)" & Latin_1.LF &
         "  --ymin MS           Y-axis minimum in ms (default: 0)" &
         Latin_1.LF &
         "  --ymax MS           Y-axis maximum in ms (default:" &
@@ -317,6 +382,7 @@ package body Ping_CLI is
         "  tui-ping example.com" & Latin_1.LF &
         "  tui-ping -- 192.0.2.10" & Latin_1.LF &
         "  tui-ping -b 60 example.com" & Latin_1.LF &
+        "  tui-ping -n 0.5 example.com" & Latin_1.LF &
         "  tui-ping --ymin 10 --ymax 100 1.1.1.1" & Latin_1.LF &
         Latin_1.LF &
         "Exit status:" & Latin_1.LF &
