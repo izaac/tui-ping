@@ -1,0 +1,18 @@
+TUI Ping Monitor  target: example.com
+                                       ⢀⢕ ⡔ ⡐         ⢀⢕ ⡔ ⡐          ⢕ ⡔ ⡐
+                                       ⡪⢪⢪⢪⢨⢥⢀⢕ ⡔     ⡪⢪⢪⢪⢨⢥⢀⢕ ⡔ ⡀    ⢪⢪⢪⢨⢥⢀⢕ ⡔
+                                       ⠅⠂⡖⠊⡚⢪⢪⢪⢪⢪  ⢀⢕ ⡕⠂⡖⠊⡚⢪⢪⢪⢪⢪⢠⢥⢀⢕  ⠂⡖⠊⡚⢪⢪⢪⢪
+                                           ⠁ ⠕⠂⡖⠊⡐ ⢪⢪⢪    ⠁ ⠕⠂⡖⠊⡚⢪⢪⢪     ⠁ ⠕⠂⡖
+                                                 ⠁ ⠕⠂⡖          ⠁ ⠕⠂⡔
+
+
+
+
+
+
+                                                  x                  x
+
+
+sent 40  lost 2  min 20.0 ms
+avg 27.3 ms  max 34.0 ms  last 30.0 ms
+q to quit

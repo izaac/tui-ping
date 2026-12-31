@@ -117,9 +117,14 @@ The nixos-config setup in this collection already replaces `gping` with
     nix develop
 
 `alr test` runs headless AUnit tests for the macOS and Linux reply parser,
-capture buffering, statistics and ring buffer math, then the pty integration
-harness which checks the header, braille output, clean exit and terminal
-restore. Design notes and the gping parity tracker live in `docs/`.
+capture buffering, statistics and ring buffer math, snapshot tests that render
+the monitor headless through `Tui.Testing`, then the pty integration harness
+which checks the header, braille output, clean exit and terminal restore.
+
+The snapshot tests compare `tests/snapshots/tui-ping/ping_fixture.txt` (UTF-8
+plain text) and `ping_fixture.svg` against the golden files. Regenerate them
+with `UPDATE_SNAPSHOTS=1 alr test`; a mismatch prints a line diff and fails the
+suite. Design notes and the gping parity tracker live in `docs/`.
 
 ## Requirements
 

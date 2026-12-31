@@ -1,6 +1,7 @@
 with AUnit.Test_Cases;
 with Test_Capture;
 with Test_Parse;
+with Test_Snapshot;
 with Test_Stats;
 
 package body Test_Suite is
@@ -13,10 +14,13 @@ package body Test_Suite is
         new Test_Stats.Test_Case;
       Capture_Case : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Capture.Test_Case;
+      Snapshot_Case : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Snapshot.Test_Case;
    begin
       Ret.Add_Test (Parse_Case);
       Ret.Add_Test (Stats_Case);
       Ret.Add_Test (Capture_Case);
+      Ret.Add_Test (Snapshot_Case);
       return Ret;
    end Suite;
 end Test_Suite;
