@@ -19,6 +19,17 @@ import termios
 import time
 
 
+def read_vm_hwm_kb(pid):
+    try:
+        with open(f"/proc/{pid}/status", encoding="ascii") as status:
+            for line in status:
+                if line.startswith("VmHWM:"):
+                    return int(line.split()[1])
+    except (OSError, ValueError):
+        return 0
+    return 0
+
+
 def capture(command, cols, rows, seconds, quit_key=b"q"):
     master, slave = pty.openpty()
     winsize = struct.pack("HHHH", rows, cols, 0, 0)
@@ -32,9 +43,11 @@ def capture(command, cols, rows, seconds, quit_key=b"q"):
     )
     os.close(slave)
     out = bytearray()
+    peak_kb = 0
     deadline = time.time() + seconds
     while time.time() < deadline:
-        ready, _, _ = select.select([master], [], [], 0.2)
+        peak_kb = max(peak_kb, read_vm_hwm_kb(proc.pid))
+        ready, _, _ = select.select([master], [], [], 0.05)
         if ready:
             try:
                 chunk = os.read(master, 65536)
@@ -45,14 +58,16 @@ def capture(command, cols, rows, seconds, quit_key=b"q"):
             out += chunk
         if proc.poll() is not None:
             break
+    peak_kb = max(peak_kb, read_vm_hwm_kb(proc.pid))
     for key in (quit_key, b"\x03"):
         try:
             os.write(master, key)
         except OSError:
             break
         time.sleep(0.4)
+        peak_kb = max(peak_kb, read_vm_hwm_kb(proc.pid))
         try:
-            ready, _, _ = select.select([master], [], [], 0.2)
+            ready, _, _ = select.select([master], [], [], 0.1)
             if ready:
                 chunk = os.read(master, 65536)
                 if chunk:
@@ -68,7 +83,7 @@ def capture(command, cols, rows, seconds, quit_key=b"q"):
         os.close(master)
     except OSError:
         pass
-    return bytes(out)
+    return bytes(out), peak_kb
 
 
 def main():
@@ -89,8 +104,8 @@ def main():
     if not command:
         parser.error("command required, e.g. -- gping 1.1.1.1")
     started = time.monotonic()
-    raw = capture(command, args.cols, args.rows, args.seconds,
-                  args.quit_key.encode())
+    raw, peak_kb = capture(command, args.cols, args.rows, args.seconds,
+                           args.quit_key.encode())
     elapsed_ms = int((time.monotonic() - started) * 1000)
     if args.out == "-":
         sys.stdout.buffer.write(raw)
@@ -98,10 +113,13 @@ def main():
         with open(args.out, "wb") as fh:
             fh.write(raw)
     if args.stats:
-        # ru_maxrss is bytes on macOS and kilobytes on Linux.
-        maxrss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-        if sys.platform != "darwin":
-            maxrss *= 1024
+        # Linux ru_maxrss through RUSAGE_CHILDREN includes the parent Python
+        # RSS at fork time, so use the child's /proc VmHWM peak instead.
+        # macOS ru_maxrss is bytes and is not polluted.
+        if sys.platform == "darwin":
+            maxrss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+        else:
+            maxrss = peak_kb * 1024
         print(f"capture_bytes={len(raw)} elapsed_ms={elapsed_ms} "
               f"maxrss_bytes={maxrss}", file=sys.stderr)
     else:

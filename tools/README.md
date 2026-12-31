@@ -5,8 +5,9 @@ before/after layout changes, regression evidence).
 
 - `pty_capture.py`: runs a command on a fresh pty with a fixed window size, records the raw ANSI
   stream for N seconds, then sends `q` and Ctrl-C. With `--stats` it also prints `capture_bytes`,
-  `elapsed_ms` and the child peak RSS as `maxrss_bytes` (normalized from `getrusage`: bytes on
-  macOS, kilobytes on Linux).
+  `elapsed_ms` and the child peak RSS as `maxrss_bytes` (Linux: sampled from the child's
+  `/proc/<pid>/status` VmHWM because `ru_maxrss` includes the Python parent; macOS: `ru_maxrss`
+  bytes).
 - `ansi_screen.py`: replays a raw capture (CUP/CHA/VPA, relative moves, ED/EL, ICH/DCH, save/restore
   cursor, SGR ignored) into the final text grid. Braille glyphs are single cells; colors are not
   shown.
