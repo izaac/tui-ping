@@ -1,38 +1,124 @@
 # tui-ping
 
-A small live ping monitor in Ada 2022, built on the `tui` terminal UI
-library. It spawns the system `ping` against a target, parses replies from
-macOS or Linux output, and shows a rolling braille line graph with running
-sent, lost, min, avg, max, and last statistics. Press q or Ctrl-C to quit.
+Ping, but it draws a graph.
 
-This is the ping monitor test vehicle for the `tui` library, milestone M1c.
-The library is pinned locally to `../tui` and its design notes live in
-[../tui/docs/design.md](../tui/docs/design.md).
+tui-ping is a tiny live ping monitor written in Ada 2022 on top of the `tui`
+terminal UI library. It pings a host, parses the replies, and paints a
+smooth braille line graph of latency with running sent, lost, min, avg, max
+and last statistics. Press `q` or Ctrl-C to quit, and your shell comes back
+exactly as it was.
 
-## Build
+The default target is `1.1.1.1`. Pass a host to watch something else:
+
+    tui_ping example.com
+
+## Install
+
+Prebuilt Linux x86_64 packages are attached to every GitHub Release, with
+checksums in `SHA256SUMS`: https://github.com/izaac/tui-ping/releases
+
+### Debian, Ubuntu
+
+Download `tui-ping_0.1.0_amd64.deb` from the latest release, then:
+
+    sudo apt install ./tui-ping_0.1.0_amd64.deb
+
+### Fedora, RHEL, Rocky Linux
+
+Download `tui-ping-0.1.0-1.x86_64.rpm`, then:
+
+    sudo dnf install ./tui-ping-0.1.0-1.x86_64.rpm
+
+### Slackware
+
+Download `tui-ping-0.1.0-amd64-1.tgz`, then:
+
+    sudo installpkg tui-ping-0.1.0-amd64-1.tgz
+
+### Any Linux (tarball)
+
+    tar xzf tui-ping-0.1.0-amd64.tar.gz
+    sudo install -Dm755 usr/bin/tui_ping /usr/local/bin/tui_ping
+
+### Nix and NixOS (Linux and macOS)
+
+Run it straight from the flake:
+
+    nix run github:izaac/tui-ping -- 1.1.1.1
+
+Install it into your profile:
+
+    nix profile install github:izaac/tui-ping
+
+Or add the flake as an input and use its package. The nixos-config setup in
+this dotfiles collection does exactly that and swaps `gping` for `tui-ping`.
+
+### macOS
+
+Prebuilt macOS binaries are not published yet. With Nix, `nix run` above
+works. Without Nix, build from source with Alire (below).
+
+### APT repository
+
+A signed APT repository is planned on GitHub Pages. Until then use the
+`.deb` link above.
+
+### From source
+
+You need Alire with a GNAT Ada 2022 toolchain and a sibling checkout of the
+`tui` library (the pin points at `../tui`):
+
+    git clone https://github.com/izaac/tui-ping
+    git clone https://github.com/izaac/tui
+    cd tui-ping
+    alr build
+    alr run -- example.com
+
+## Replace the stock ping
+
+`tui_ping` is an interactive monitor, not a flag compatible `ping`. It takes
+one optional host argument and has no `-c`, `-i` or `-W`. The safe way to
+make it your default is a shell alias for interactive use, keeping the stock
+`ping` untouched for scripts and cron:
+
+    # zsh (~/.zshrc) or bash (~/.bashrc)
+    alias ping='tui_ping'
+
+Bypass the alias any time with `\ping` or `command ping` when you need the
+original flags.
+
+On NixOS or with home-manager, set the alias declaratively:
+
+    programs.zsh.shellAliases.ping = "tui_ping";
+
+The nixos-config setup in this collection already replaces `gping` with
+`tui-ping` and sets `ping = "tui_ping"`.
+
+## What it shows
+
+- Braille line graph of the recent latency window, newest on the right
+- Running sent, lost, min, avg, max and last millisecond statistics
+- Lost replies marked with `x` on the baseline
+- Raw mode and the alternate screen via the `tui` library, restored on exit
+  and on exceptions
+
+## Build and test
 
     alr build
-
-## Run
-
-    alr run
-    alr run -- <target>
-
-The default target is 1.1.1.1. `ping` is resolved from PATH. The app needs a
-real terminal because it switches to raw mode and the alternate screen.
-
-## Test
-
     alr test
+    nix build
+    nix develop
 
-The nested tests/ crate runs headless AUnit tests for the ping line parser
-(macOS and Linux replies and timeouts, garbage rejection) and the running
-stats and rolling window math. It does not need a TTY or a network.
+`alr test` runs headless AUnit tests for the macOS and Linux reply parser,
+capture buffering, statistics and ring buffer math, then the pty integration
+harness which checks the header, braille output, clean exit and terminal
+restore. Design notes and the gping parity tracker live in `docs/`.
 
 ## Requirements
 
-- Alire 2.1 with a GNAT Ada 2022 toolchain
-- macOS or Linux, with `ping` on PATH
+- Linux or macOS with `ping` on PATH
+- A real terminal (the app uses raw mode and the alternate screen)
+- Alire with GNAT 2022 only when building from source
 
 ## License
 
