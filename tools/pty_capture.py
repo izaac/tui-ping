@@ -10,6 +10,7 @@ import argparse
 import fcntl
 import os
 import pty
+import resource
 import select
 import struct
 import subprocess
@@ -77,6 +78,8 @@ def main():
     parser.add_argument("--seconds", type=float, default=10.0)
     parser.add_argument("--out", default="-", help="raw output file, - for stdout")
     parser.add_argument("--quit-key", default="q")
+    parser.add_argument("--stats", action="store_true",
+                        help="print elapsed_ms and child peak RSS (maxrss_bytes) to stderr")
     parser.add_argument("command", nargs=argparse.REMAINDER,
                         help="command to run (prefix with --)")
     args = parser.parse_args()
@@ -85,14 +88,25 @@ def main():
         command = command[1:]
     if not command:
         parser.error("command required, e.g. -- gping 1.1.1.1")
+    started = time.monotonic()
     raw = capture(command, args.cols, args.rows, args.seconds,
                   args.quit_key.encode())
+    elapsed_ms = int((time.monotonic() - started) * 1000)
     if args.out == "-":
         sys.stdout.buffer.write(raw)
     else:
         with open(args.out, "wb") as fh:
             fh.write(raw)
-    print(f"captured {len(raw)} bytes at {args.cols}x{args.rows}", file=sys.stderr)
+    if args.stats:
+        # ru_maxrss is bytes on macOS and kilobytes on Linux.
+        maxrss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+        if sys.platform != "darwin":
+            maxrss *= 1024
+        print(f"capture_bytes={len(raw)} elapsed_ms={elapsed_ms} "
+              f"maxrss_bytes={maxrss}", file=sys.stderr)
+    else:
+        print(f"captured {len(raw)} bytes at {args.cols}x{args.rows}",
+              file=sys.stderr)
 
 
 if __name__ == "__main__":
