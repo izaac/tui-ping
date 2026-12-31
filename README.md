@@ -151,7 +151,11 @@ The nixos-config setup in this collection already replaces `gping` with `tui-pin
 statistics (including jitter and p95) and ring buffer math, snapshot tests that render the monitor
 headless through `Tui.Testing` (120x30 frame plus narrow-layout checks), then the pty integration
 harness which checks the target header, `last` stats, braille output, clean exit and terminal
-restore.
+restore. The test and interactive GPRs compile test code with `-gnata`, `-gnato` and `-gnatVa`, and
+`tests/run_all.sh` exports `TUI_PROFILE=validation` so the linked `tui` library is built with its
+validation profile and its contracts and assertions run too; the pty subject is built with
+`--validation` as well. `just test` calls `alr test`, so runtime checks are on by default in local
+runs and CI.
 
 The snapshot tests compare `tests/snapshots/tui-ping/ping_fixture.txt` (UTF-8 plain text) and
 `ping_fixture.svg`, `ping_fixture_bounds.txt` and `ping_fixture_bounds.svg` for a 10 second window

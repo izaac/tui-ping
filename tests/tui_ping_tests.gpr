@@ -7,6 +7,7 @@ project Tui_Ping_Tests is
    for Main use ("tui_ping_tests.adb");
 
    package Compiler is
-      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa");
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnata", "-gnato", "-gnatVa");
    end Compiler;
 end Tui_Ping_Tests;

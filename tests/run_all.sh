@@ -5,11 +5,16 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
+# Compile the tui library with its validation profile so -gnata/-gnato/-gnatVa
+# checks and contracts run in the library code exercised by these tests.
+TUI_PROFILE=validation
+export TUI_PROFILE
+
 echo "== AUnit suite (tests) =="
 alr -n -C "$ROOT/tests" run
 
 echo "== Build subject (tui_ping) =="
-alr -n -C "$ROOT" build
+alr -n -C "$ROOT" build --validation
 
 echo "== Build pty driver (tests/interactive) =="
 alr -n -C "$ROOT/tests/interactive" build

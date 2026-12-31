@@ -6,6 +6,7 @@ project Tui_Ping_Interactive is
    for Main use ("pty_driver.adb", "pty_bridge.c");
 
    package Compiler is
-      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa");
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnata", "-gnato", "-gnatVa");
    end Compiler;
 end Tui_Ping_Interactive;
