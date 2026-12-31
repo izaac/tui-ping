@@ -2,7 +2,7 @@
 
 A small live ping monitor in Ada 2022, built on the `tui` terminal UI
 library. It spawns the system `ping` against a target, parses replies from
-macOS or Linux output, and shows a rolling latency bar chart with running
+macOS or Linux output, and shows a rolling braille line graph with running
 sent, lost, min, avg, max, and last statistics. Press q or Ctrl-C to quit.
 
 This is the ping monitor test vehicle for the `tui` library, milestone M1c.

@@ -4,7 +4,7 @@
 
 A small Ada 2022 terminal ping monitor built on the `tui` library, and the
 first real app used to exercise it (milestone M1c of the tui project). It
-spawns the system `ping`, parses latency lines, and draws a live bar chart
+spawns the system `ping`, parses latency lines, and draws a live braille line graph
 with running statistics. License MIT.
 
 Read ../tui/AGENTS.md for the library house rules and ../tui/docs/design.md

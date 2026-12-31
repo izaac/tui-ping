@@ -27,20 +27,21 @@ percentage) it is not claimed here.
 
 tui-ping M1c baseline (closed 2026-12-30): single host CLI argument (default
 1.1.1.1), spawns system `ping -i 1` (ICMP), parses latency/timeout lines,
-rolling-window vertical bar chart drawn with text characters via the `tui`
-library (Max_Window = 200 samples, clipped to terminal chart columns),
-header showing the single target, lost samples drawn as 'x', stats
+rolling-window braille line graph drawn with UTF-8 glyph cells via the `tui`
+library (Tui.Canvas; Max_Window = 200 samples, clipped to terminal chart
+columns), header showing the single target, lost samples marked 'x', stats
 sent/lost/min/avg/max/last, `q` / Ctrl-C quit, RAII terminal restore,
-headless parser tests. Library roadmap gates: chart and sparkline widgets at
-M2, key input decoder and Symbols set at M3, Unicode display width at M4.
+headless parser and canvas tests, pty test asserting braille rendered. Library
+roadmap gates: chart axes and sparkline widgets at M2, key input decoder and
+Symbols set at M3, Unicode display width at M4.
 
 ## Graph
 
 | Feature | gping behavior | tui-ping status | milestone/dependency | evidence |
 | --- | --- | --- | --- | --- |
-| Time-series graph per host | Draws ping latency over time as a graph (README) | Partial | M1c | M1c vertical bar chart using text characters (src/tui_ping.adb Render); window data path tested in tests/src/test_stats.adb (Test_History_Rolling). Limitation: text bars, not a line graph; no axes or labels; render not directly tested |
+| Time-series graph per host | Draws ping latency over time as a graph (README) | Partial | M1c, line graph M2 | Braille line graph via Tui.Canvas (src/tui_ping.adb Render, src/tui-canvas.adb); canvas tests in ../tui/tests/src/test_canvas.adb; pty check "braille line graph rendered" in tests/interactive/src/pty_driver.adb. Limitation: no axes or labels |
 | Rolling window | `-b` sets seconds shown in the graph, default 30 | Partial | M1c, `-b` Planned | tests/src/test_stats.adb (Test_History_Rolling) proves Max_Window = 200 bound. Limitation: window is Max_Window = 200 samples AND clipped to terminal chart columns; time-based/configurable window (`-b`) Planned |
-| Braille plot rendering | Default graph uses braille dots (README: `-s` uses dot characters instead of braille) | Planned | `tui` M2 chart/sparkline, M3 symbols; M4 width | Needs chart/sparkline widgets and braille symbol sets plus Unicode width |
+| Braille plot rendering | Default graph uses braille dots (README: `-s` uses dot characters instead of braille) | Partial | M2 | Default graph is a braille line graph (Tui.Canvas; pty check "braille line graph rendered" in tests/interactive/src/pty_driver.adb). Limitation: no `-s` simple mode yet; single marker set |
 | Simple graphics (`-s`) | Uses dot characters instead of braille | Planned | `tui` M3 symbols, with `-s` flag | No flag yet; needs only a symbol table, not chart widgets |
 | Axes, labels, y bounds | Y axis in ms; `--ymin`, `--ymax`, `-0` (ymin=0) | Planned | `tui` M2 chart widget; post-M1c CLI | No axes at M1c |
 | Margins | `--vertical-margin` default 1, `--horizontal-margin` default 0 | Planned | `tui` M2 layout/block padding | No flags yet |

@@ -41,6 +41,22 @@ procedure Pty_Driver is
       return Ada.Strings.Fixed.Index (Haystack, Needle) > 0;
    end Contains;
 
+   --  Any UTF-8 braille glyph (U+2800..U+28FF): E2 A0..A3 80..BF.
+   function Contains_Braille (S : String) return Boolean is
+   begin
+      for I in S'First .. S'Last - 2 loop
+         if S (I) = Character'Val (16#E2#)
+           and then S (I + 1) in Character'Val (16#A0#)
+             .. Character'Val (16#A3#)
+           and then S (I + 2) in Character'Val (16#80#)
+             .. Character'Val (16#BF#)
+         then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Contains_Braille;
+
    --  The cell-diff backend positions each character with a cursor escape,
    --  so text appears as T<esc>[..m U<esc>[..m ... rather than one
    --  contiguous run. Build a pattern allowing ANSI escapes before each
@@ -159,6 +175,35 @@ begin
          end;
       end if;
       Report (Stats_Matched, "stats matched: " & Stats);
+
+      --  Wait for at least one latency sample so the braille line graph is
+      --  drawn. Loopback ping replies within about a second.
+      if not Died and then Stats_Matched then
+         declare
+            Wait_End : constant Ada.Real_Time.Time :=
+              Ada.Real_Time.Clock + Ada.Real_Time.To_Time_Span (8.0);
+         begin
+            while not Died
+              and then Ada.Real_Time.Clock < Wait_End
+              and then not Contains_Braille (Capture_Filter.Captured)
+            loop
+               declare
+                  Match : GNAT.Expect.Expect_Match;
+               begin
+                  begin
+                     GNAT.Expect.Expect
+                       (Process, Match, ".+", Timeout => 200);
+                  exception
+                     when GNAT.Expect.Process_Died =>
+                        Died := True;
+                  end;
+               end;
+            end loop;
+         end;
+      end if;
+      Report
+        (Contains_Braille (Capture_Filter.Captured),
+         "braille line graph rendered");
 
       --  Send quit key, then drain until the child dies or the deadline
       --  passes between drain iterations. The deadline bounds the loop,
