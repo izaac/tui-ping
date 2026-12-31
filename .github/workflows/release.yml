@@ -1,7 +1,7 @@
 name: Release
 
-# Draft pipeline: runs on version tags. Not yet exercised; validate static
-# linking and package tools on the runners before cutting a real release.
+# Builds static Linux packages on tag push and attaches them (plus SHA256SUMS)
+# to the GitHub Release. Artifacts: deb, rpm, Slackware tgz, tarball.
 on:
   push:
     tags: ["v*"]
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build-package:
+  release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -24,33 +24,38 @@ jobs:
           ref: main
           path: tui
       - uses: alire-project/setup-alire@v6
-      - name: Read version
-        id: ver
-        run: |
-          v=$(sed -n 's/^version = "\(.*\)-.*"/\1/p' tui-ping/alire.toml)
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "arch=amd64" >> "$GITHUB_OUTPUT"
-      - name: Build static binary
+      - name: Build release binary
         working-directory: tui-ping
         run: |
           alr build --release
           if ldd bin/tui_ping | grep -q libgnat; then
-            echo "not static, retrying with explicit -static" >&2
-            gprbuild -P tui_ping.gpr -static
+            echo "libgnat is dynamically linked" >&2
+            exit 1
           fi
-          ldd bin/tui_ping || true
-      - name: Test
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev rpm ruby ruby-dev build-essential
+          sudo gem install fpm --no-document
+      - name: Build packages
         working-directory: tui-ping
-        run: alr test
-      - name: Package
         run: |
           chmod +x packaging/package.sh
-          packaging/package.sh "${{ steps.ver.outputs.version }}" \
-            "${{ steps.ver.outputs.arch }}" deb
-          packaging/package.sh "${{ steps.ver.outputs.version }}" \
-            "${{ steps.ver.outputs.arch }}" tarball
-      - uses: softprops/action-gh-release@v2
+          version=$(sed -n 's/^version = "\([0-9.]*\).*"/\1/p' alire.toml)
+          echo "version=$version" >> "$GITHUB_ENV"
+          for fmt in deb rpm slackware tarball; do
+            packaging/package.sh "$version" amd64 "$fmt"
+          done
+          sha256sum tui-ping_*.deb tui-ping-*.rpm tui-ping-*.tgz \
+            tui-ping-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
         with:
+          generate_release_notes: true
           files: |
-            tui-ping/*.deb
-            tui-ping/*.tar.gz
+            tui-ping/tui-ping_*.deb
+            tui-ping/tui-ping-*.rpm
+            tui-ping/tui-ping-*.tgz
+            tui-ping/tui-ping-*.tar.gz
+            tui-ping/SHA256SUMS

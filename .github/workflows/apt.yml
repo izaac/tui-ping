@@ -5,8 +5,8 @@ name: APT Repo
 # optional APT_GPG_KEY_ID (defaults to the only secret key); enable GitHub
 # Pages for the gh-pages branch once.
 on:
-  push:
-    tags: ["v*"]
+  # Tags are enabled once the APT_GPG_KEY repository secret and gh-pages
+  # (Pages) exist; until then publish manually via workflow_dispatch.
   workflow_dispatch:
 
 permissions:
