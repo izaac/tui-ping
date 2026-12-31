@@ -1,0 +1,77 @@
+.TH TUI-PING 1 "2026-12-31" "tui-ping 0.1.0" "User Commands"
+.SH NAME
+tui-ping \- live ping monitor with a braille latency graph
+.SH SYNOPSIS
+.B tui-ping
+[\fIOPTIONS\fR] [\fIHOST\fR]
+.SH DESCRIPTION
+.B tui-ping
+pings a single host, parses the replies, and draws a live braille line graph
+of latency with y-axis labels, time labels, and a statistics line showing
+last, min, max, avg, jitter, p95, and timeout counts.
+.PP
+It runs the system
+.BR ping (8)
+with a one second interval and needs a real terminal. On exit, including
+exceptions, raw mode and the alternate screen are restored.
+.PP
+The default target is 1.1.1.1.
+.SH OPTIONS
+Arguments are processed left to right. The first help or version option
+wins over any later arguments; the first invalid argument stops the scan.
+.TP
+.BR \-h ", " \-\-help
+Show usage, options, keys, examples, and exit status, then exit with
+status 0.
+.TP
+.BR \-v ", " \-V ", " \-\-version
+Show the version string
+.RB ( "tui-ping 0.1.0" )
+and exit with status 0.
+.TP
+.B \-\-
+End of options. The next argument is treated as
+.I HOST
+even if it starts with a minus sign.
+.TP
+.I HOST
+Host name or address to ping. At most one positional argument is accepted.
+An empty target is rejected.
+.SH KEYS
+.TP
+.B q
+Quit and restore the terminal.
+.TP
+.B Ctrl\-C
+Quit and restore the terminal.
+.SH EXAMPLES
+.TP
+.B tui-ping
+Ping the default target, 1.1.1.1.
+.TP
+.B tui-ping example.com
+Ping example.com.
+.TP
+.B tui-ping \-\- 192.0.2.10
+Ping 192.0.2.10 with explicit end of options.
+.TP
+.B tui-ping \-\-version
+Print the version and exit.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+Runtime failure, such as ping missing from PATH or failing to start.
+.TP
+.B 2
+Invalid command line arguments.
+.SH SEE ALSO
+.BR ping (8),
+.BR man (1)
+.PP
+The README, the gping parity tracker (docs/parity.md), and the distribution
+notes (docs/distribution.md) in the tui-ping source tree.
+.SH LICENSE
+MIT. See LICENSE\-MIT.

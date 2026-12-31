@@ -11,6 +11,24 @@ The default target is `1.1.1.1`. Pass a host to watch something else:
 
     tui_ping example.com
 
+## Options
+
+    tui-ping [OPTIONS] [HOST]
+
+- `-h`, `--help`: show usage, options, keys, examples and exit status, then exit 0. Works with
+  stdout piped or redirected; no terminal or `ping` spawn is needed.
+- `-v`, `-V`, `--version`: print `tui-ping 0.1.0` and exit 0.
+- `--`: end of options; the next argument is treated as `HOST` even if it starts with `-`.
+- `HOST`: host name or address to ping, one optional positional argument, default `1.1.1.1`.
+
+Arguments are processed left to right; the first help or version option wins over any later
+arguments, and the first invalid argument exits 2 with a message on stderr. In the monitor, press
+`q` or Ctrl-C to quit. Exit status is 0 on success, 1 on a runtime failure such as missing `ping`,
+and 2 on invalid command line arguments.
+
+The packaged builds install a man page at `usr/share/man/man1/tui-ping.1`, so `man tui-ping` works
+after installing a package (deb, rpm, Slackware tgz, tarball or Nix).
+
 ## Install
 
 Prebuilt Linux x86_64 packages are attached to every GitHub Release, with checksums in `SHA256SUMS`:

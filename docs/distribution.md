@@ -19,7 +19,7 @@ TUI in its sandbox has no controlling tty).
    dynamic.
 4. Smoke the binary under the pty harness before packaging (`alr test`).
 5. Package from a staged tree (usr/bin/tui_ping, usr/share/doc/tui-ping/, LICENSE, README, parity
-   and distribution docs), per format.
+   and distribution docs, and usr/share/man/man1/tui-ping.1), per format.
 
 ## Formats
 
@@ -31,6 +31,9 @@ TUI in its sandbox has no controlling tty).
 | Tarball           | tar.gz                   | usr/ tree only. Tested on plex.                                                     |
 | Arch (optional)   | makepkg PKGBUILD         | Easy add later.                                                                     |
 | Nix               | flake packages.default   | gnat + gprbuild, generated alr config projects; builds on macOS, CI on Linux.       |
+
+Every format includes the man page at `usr/share/man/man1/tui-ping.1` (Nix installs and compresses
+it to `$out/share/man/man1/tui-ping.1.gz`), so `man tui-ping` works after install.
 
 ## Tested pipeline pieces
 

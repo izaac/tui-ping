@@ -99,6 +99,7 @@
           install -Dm755 "$TMPDIR/work/tui-ping/bin/tui_ping" $out/bin/tui_ping
           install -Dm644 ${./README.md} $out/share/doc/tui-ping/README.md
           install -Dm644 ${./LICENSE-MIT} $out/share/doc/tui-ping/LICENSE-MIT
+          install -Dm644 ${./docs/tui-ping.1} $out/share/man/man1/tui-ping.1
           runHook postInstall
         '';
 
