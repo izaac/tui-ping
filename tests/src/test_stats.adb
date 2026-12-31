@@ -21,6 +21,10 @@ package body Test_Stats is
         (T, Test_Stats_First_Lost'Access, "Lost samples do not skew stats");
       Register_Routine
         (T, Test_History_Rolling'Access, "Rolling window keeps newest");
+      Register_Routine
+        (T, Test_Jitter'Access, "Jitter over received samples");
+      Register_Routine
+        (T, Test_P95'Access, "P95 nearest-rank over received samples");
    end Register_Tests;
 
    overriding function Name (T : Test_Case) return AUnit.Message_String is
@@ -103,4 +107,73 @@ package body Test_Stats is
       Assert (Element (H, Max_Window).Lost,
               "lost sample is stored in the window");
    end Test_History_Rolling;
+
+   procedure Test_Jitter
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      H  : History;
+      HF : History;
+   begin
+      Assert (Jitter (H) = 0.0, "empty history has zero jitter");
+      Push (H, Recv (1, 10.0));
+      Assert (Jitter (H) = 0.0, "one sample has zero jitter");
+
+      Push (H, Recv (2, 20.0));
+      Push (H, Recv (3, 30.0));
+      Push (H, Recv (4, 40.0));
+      Assert (abs (Jitter (H) - 10.0) < 0.001,
+              "10,20,30,40 gives jitter 10.0");
+
+      --  Lost samples are excluded from successive-received differences.
+      Push (HF, Recv (1, 10.0));
+      Push (HF, Lost (2));
+      Push (HF, Recv (3, 20.0));
+      Push (HF, Recv (4, 30.0));
+      Assert (abs (Jitter (HF) - 10.0) < 0.001,
+              "lost sample skipped, jitter stays 10.0");
+
+      declare
+         HL : History;
+      begin
+         Push (HL, Lost (1));
+         Push (HL, Recv (2, 15.0));
+         Push (HL, Lost (3));
+         Assert (Jitter (HL) = 0.0,
+                 "one received sample among losses has zero jitter");
+      end;
+   end Test_Jitter;
+
+   procedure Test_P95
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+      H   : History;
+      HL  : History;
+      H1  : History;
+      HZ  : History;
+   begin
+      Assert (P95 (HZ) = 0.0, "empty history has zero p95");
+      Push (HZ, Lost (1));
+      Assert (P95 (HZ) = 0.0, "lost-only history has zero p95");
+
+      Push (H1, Recv (1, 42.5));
+      Assert (abs (P95 (H1) - 42.5) < 0.001,
+              "single received sample is its own p95");
+
+      for I in 1 .. 100 loop
+         Push (H, Recv (I, Float (I)));
+      end loop;
+      Assert (abs (P95 (H) - 95.0) < 0.001,
+              "p95 of 1..100 is 95.0");
+
+      --  A lost sample with a large latency must not affect the rank.
+      Push (HL, Recv (1, 1.0));
+      Push (HL, Recv (2, 2.0));
+      Push (HL, Recv (3, 3.0));
+      Push (HL, Recv (4, 4.0));
+      Push (HL, (Seq => 5, Time_Ms => 999.0, Lost => True));
+      Assert (abs (P95 (HL) - 4.0) < 0.001,
+              "lost sample excluded from p95 count and values");
+   end Test_P95;
 end Test_Stats;

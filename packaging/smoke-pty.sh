@@ -21,7 +21,8 @@ fail() {
    exit 1
 }
 
-grep -aq 'TUI Ping Monitor' "$STRIP" || fail "header not rendered"
+grep -aqF "$TARGET" "$STRIP" || fail "header target not rendered"
+grep -aq 'last' "$STRIP" || fail "stats line not rendered"
 # Braille glyphs start with UTF-8 byte E2; stats are ASCII-only.
 LC_ALL=C grep -aq "$(printf '\342')" "$STRIP" || fail "no braille line glyphs"
 

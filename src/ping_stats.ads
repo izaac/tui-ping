@@ -50,4 +50,12 @@ package Ping_Stats is
    --  Largest received latency in the window, or 0.0 when none.
    function Window_Max (H : History) return Float;
 
+   --  Mean absolute difference between consecutive received latencies in
+   --  chronological order, or 0.0 with fewer than two received samples.
+   function Jitter (H : History) return Float;
+
+   --  Nearest-rank 95th percentile over received latencies in the window:
+   --  rank = ceil (0.95 * N), clamped to 1 .. N, or 0.0 when none.
+   function P95 (H : History) return Float;
+
 end Ping_Stats;

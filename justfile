@@ -32,6 +32,14 @@ packages version arch="amd64":
         sh packaging/package.sh "{{version}}" "{{arch}}" "$fmt"
     done
 
+# Lint and format-check Markdown (rumdl + prettier, same as nixos-config).
+lint-md:
+    nix shell nixpkgs#prettier nixpkgs#rumdl -c sh -c 'prettier --check "**/*.md" && rumdl check .'
+
+# Auto-fix Markdown formatting and lint issues.
+fmt-md:
+    nix shell nixpkgs#prettier nixpkgs#rumdl -c sh -c 'prettier --write "**/*.md" && rumdl check -f .'
+
 # Remove build artifacts.
 clean:
     alr clean

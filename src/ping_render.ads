@@ -2,15 +2,23 @@
 --  of the main procedure so snapshots and tests can render the same frame
 --  headless through Tui.Testing.
 
+with Ada.Calendar;
 with Ping_Stats;
 with Tui.Terminal;
 
 package Ping_Render is
 
+   --  Frames smaller than 40 columns by 12 rows render only the target on
+   --  row 0 (when at least one cell is available), with no graph frame or
+   --  stats. Otherwise row 0 carries target and stats, rows 1 .. H-3 hold
+   --  the graph with a y-axis gutter, row H-2 the x-axis edge, and row H-1
+   --  three HH:MM:SS time labels.
    procedure Render
-     (F       : in out Tui.Terminal.Frame;
-      Target  : String;
-      Summary : Ping_Stats.Stats;
-      Hist    : Ping_Stats.History);
+     (F              : in out Tui.Terminal.Frame;
+      Target         : String;
+      Summary        : Ping_Stats.Stats;
+      Hist           : Ping_Stats.History;
+      Now            : Ada.Calendar.Time;
+      Window_Seconds : Positive := 30);
 
 end Ping_Render;

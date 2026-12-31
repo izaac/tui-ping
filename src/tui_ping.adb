@@ -2,6 +2,7 @@
 --  system ping, parses its output, and draws a braille line graph plus
 --  running statistics. Press q or Ctrl-C to quit.
 
+with Ada.Calendar;
 with Ada.Command_Line;
 with Ada.Text_IO;
 with GNAT.Expect;
@@ -34,7 +35,8 @@ procedure Tui_Ping is
 
    procedure Render (F : in out Tui.Terminal.Frame) is
    begin
-      Ping_Render.Render (F, Target, Summary, Hist);
+      Ping_Render.Render
+        (F, Target, Summary, Hist, Ada.Calendar.Clock, 30);
    end Render;
 
    Ping_Path    : GNAT.OS_Lib.String_Access :=

@@ -11,4 +11,6 @@ package Test_Snapshot is
 
    procedure Test_Ping_Fixture
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Narrow_Layout
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Snapshot;

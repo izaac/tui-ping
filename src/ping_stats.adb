@@ -60,4 +60,78 @@ package body Ping_Stats is
       return Max;
    end Window_Max;
 
+   function Jitter (H : History) return Float is
+      Prev      : Float := 0.0;
+      Have_Prev : Boolean := False;
+      Sum       : Float := 0.0;
+      Pairs     : Natural := 0;
+   begin
+      for I in 1 .. H.Count loop
+         declare
+            S : constant Ping_Parse.Sample := Element (H, I);
+         begin
+            if not S.Lost then
+               if Have_Prev then
+                  Sum := Sum + abs (S.Time_Ms - Prev);
+                  Pairs := Pairs + 1;
+               end if;
+               Prev := S.Time_Ms;
+               Have_Prev := True;
+            end if;
+         end;
+      end loop;
+      if Pairs = 0 then
+         return 0.0;
+      end if;
+      return Sum / Float (Pairs);
+   end Jitter;
+
+   function P95 (H : History) return Float is
+      N : Natural := 0;
+   begin
+      for I in 1 .. H.Count loop
+         if not Element (H, I).Lost then
+            N := N + 1;
+         end if;
+      end loop;
+      if N = 0 then
+         return 0.0;
+      end if;
+
+      declare
+         Values : array (1 .. N) of Float;
+         Rank   : constant Positive :=
+           Positive (Natural'Max
+             (1,
+              Natural'Min
+                (N, Natural (Float'Ceiling (0.95 * Float (N))))));
+         Tmp    : Float;
+         J      : Natural := 0;
+      begin
+         for I in 1 .. H.Count loop
+            declare
+               S : constant Ping_Parse.Sample := Element (H, I);
+            begin
+               if not S.Lost then
+                  J := J + 1;
+                  Values (J) := S.Time_Ms;
+               end if;
+            end;
+         end loop;
+
+         --  Insertion sort is enough for the bounded Max_Window window.
+         for I in 2 .. N loop
+            Tmp := Values (I);
+            J := I - 1;
+            while J >= 1 and then Values (J) > Tmp loop
+               Values (J + 1) := Values (J);
+               J := J - 1;
+            end loop;
+            Values (J + 1) := Tmp;
+         end loop;
+
+         return Values (Rank);
+      end;
+   end P95;
+
 end Ping_Stats;

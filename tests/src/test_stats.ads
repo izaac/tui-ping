@@ -15,4 +15,8 @@ package Test_Stats is
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_History_Rolling
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Jitter
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_P95
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
 end Test_Stats;

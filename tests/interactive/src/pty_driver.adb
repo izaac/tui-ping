@@ -11,8 +11,12 @@ procedure Pty_Driver is
    use type Ada.Real_Time.Time;
    use type GNAT.Expect.Expect_Match;
 
-   Header : constant String := "TUI Ping Monitor";
-   Stats  : constant String := "sent";
+   Target : constant String :=
+     (if Ada.Command_Line.Argument_Count >= 2
+      then Ada.Command_Line.Argument (2)
+      else "127.0.0.1");
+   Header : constant String := Target;
+   Stats  : constant String := "last";
 
    T0 : constant Ada.Real_Time.Time := Ada.Real_Time.Clock;
    Deadline : constant Ada.Real_Time.Time :=
