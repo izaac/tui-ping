@@ -18,9 +18,12 @@ package Ping_CLI is
    subtype Action_Kind is Action;
 
    type Parse_Result is record
-      Action  : Action_Kind := Run;
-      Target  : Ada.Strings.Unbounded.Unbounded_String;
-      Message : Ada.Strings.Unbounded.Unbounded_String;
+      Action         : Action_Kind := Run;
+      Target         : Ada.Strings.Unbounded.Unbounded_String;
+      Message        : Ada.Strings.Unbounded.Unbounded_String;
+      Window_Seconds : Positive := 30;
+      Y_Min          : Float := 0.0;
+      Y_Max          : Float := 0.0;
    end record;
 
    type String_List is

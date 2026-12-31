@@ -80,7 +80,8 @@ begin
       procedure Render (F : in out Tui.Terminal.Frame) is
       begin
          Ping_Render.Render
-           (F, Target_Str, Summary, Hist, Ada.Calendar.Clock, 30);
+           (F, Target_Str, Summary, Hist, Ada.Calendar.Clock,
+            Result.Window_Seconds, Result.Y_Min, Result.Y_Max);
       end Render;
 
       Ping_Path    : GNAT.OS_Lib.String_Access :=

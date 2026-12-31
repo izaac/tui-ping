@@ -29,6 +29,24 @@ Show the version string
 .RB ( "tui-ping 0.1.1" )
 and exit with status 0.
 .TP
+.BR \-b " " SEC ", " \-\-buffer " " SEC ", " \-\-buffer= SEC
+Seconds shown in the graph, a positive integer (default 30).
+.TP
+.BR \-\-ymin " " MS ", " \-\-ymin= MS
+Bottom of the y axis in milliseconds, a nonnegative number (default 0).
+.TP
+.BR \-\-ymax " " MS ", " \-\-ymax= MS
+Top of the y axis in milliseconds, a number greater than 0 (default:
+automatic from the window maximum). If both bounds are given,
+.B \-\-ymin
+must be less than
+.B \-\-ymax.
+.TP
+.B \-0
+Same as
+.BR \-\-ymin " 0" ;
+an explicit zero minimum accepted for gping compatibility.
+.TP
 .B \-\-
 End of options. The next argument is treated as
 .I HOST
@@ -54,6 +72,12 @@ Ping example.com.
 .TP
 .B tui-ping \-\- 192.0.2.10
 Ping 192.0.2.10 with explicit end of options.
+.TP
+.B tui-ping \-b 60 example.com
+Ping example.com with a 60 second graph window.
+.TP
+.B tui-ping \-\-ymin 10 \-\-ymax 100 1.1.1.1
+Pin the y axis between 10 and 100 ms.
 .TP
 .B tui-ping \-\-version
 Print the version and exit.

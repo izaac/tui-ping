@@ -107,7 +107,9 @@ package body Ping_Render is
       Summary        : Ping_Stats.Stats;
       Hist           : Ping_Stats.History;
       Now            : Ada.Calendar.Time;
-      Window_Seconds : Positive := 30)
+      Window_Seconds : Positive := 30;
+      Y_Min          : Float := 0.0;
+      Y_Max          : Float := 0.0)
    is
       Area : constant Tui.Geometry.Rect := Tui.Terminal.Area (F);
       W    : constant Natural := Natural (Area.Width);
@@ -189,161 +191,189 @@ package body Ping_Render is
       --  Graph frame: y-axis gutter, plot, x-axis edge and time labels.
       declare
          Graph_Rows : constant Natural := H - 3;
-         Y_Max      : constant Float :=
+         Auto_Max   : constant Float :=
            Float'Max (Ping_Stats.Window_Max (Hist), 1.0);
-         Top_Label  : constant String := Ms3 (Y_Max) & "ms";
-         Gutter_W   : constant Natural := Top_Label'Length;
-         Axis_Col   : constant Natural := X0 + Gutter_W;
-         Plot_Start : constant Natural := Axis_Col + 2;
-         Plot_Cols  : constant Natural :=
-           (if W > Gutter_W + 2 then W - Gutter_W - 2 else 0);
-         N_Ticks    : constant Natural :=
-           Natural'Max
-             (2, Natural'Min (7, Graph_Rows / 2));
-         Axis_Row   : constant Natural := Y0 + H - 2;
-         Time_Row   : constant Natural := Y0 + H - 1;
+         Eff_Max    : constant Float :=
+           (if Y_Max > 0.0 then Y_Max else Auto_Max);
+         Eff_Min    : Float := Y_Min;
+         Span       : Float;
       begin
-         for R in 0 .. Graph_Rows - 1 loop
-            Put_Glyph
-              (F.B.all, Axis_Col, Y0 + 1 + R,
-               Glyph_Vertical, Axis_Style);
-         end loop;
-
-         for K in 0 .. N_Ticks - 1 loop
-            declare
-               Tick_Row : constant Natural :=
-                 Natural (Float'Rounding
-                   (Float (K * (Graph_Rows - 1))
-                    / Float (N_Ticks - 1)));
-               Value    : constant Float :=
-                 Y_Max * (1.0 - Float (K) / Float (N_Ticks - 1));
-               Label    : constant String := Ms3 (Value) & "ms";
-               Label_X  : constant Natural :=
-                 (if Label'Length <= Gutter_W
-                  then Axis_Col - Label'Length
-                  else X0);
-            begin
-               Tui.Buffer.Set_String
-                 (F.B.all, Tui.Geometry.Coordinate (Label_X),
-                  Tui.Geometry.Coordinate (Y0 + 1 + Tick_Row),
-                  Label, Axis_Style);
-            end;
-         end loop;
-
-         if Plot_Cols > 1 and then Graph_Rows > 0 then
-            declare
-               Canvas : Tui.Canvas.Canvas :=
-                 Tui.Canvas.Create
-                   (Rows => Tui.Canvas.Dot_Size (Graph_Rows),
-                    Cols => Tui.Canvas.Dot_Size (Plot_Cols));
-               Max_Dots : constant Natural := Graph_Rows * 4;
-               Count    : constant Natural := Ping_Stats.Length (Hist);
-               Shown    : constant Natural :=
-                 Natural'Min (Count, Window_Seconds);
-               Prev_X   : Integer := -1;
-               Prev_Y   : Integer := -1;
-            begin
-               if Shown > 0 then
-                  --  Oldest visible age first so segments run left to right.
-                  for Age in reverse 0 .. Shown - 1 loop
-                     declare
-                        S : constant Ping_Parse.Sample :=
-                          Ping_Stats.Element (Hist, Count - Age);
-                     begin
-                        if S.Lost then
-                           Prev_X := -1;
-                           Prev_Y := -1;
-                        else
-                           declare
-                              Frac  : constant Float :=
-                                Float (Window_Seconds - Age)
-                                / Float (Window_Seconds);
-                              Dot_X : constant Integer :=
-                                Integer'Max
-                                  (0,
-                                   Integer'Min
-                                     (2 * Integer (Plot_Cols) - 1,
-                                      Integer
-                                        (Float'Rounding
-                                           (Frac
-                                            * Float
-                                                (2 * Plot_Cols - 1)))));
-                              Raw_Y : constant Float :=
-                                Float (Max_Dots)
-                                - Float'Ceiling
-                                    (S.Time_Ms / Y_Max
-                                     * Float (Max_Dots));
-                              Dot_Y : constant Integer :=
-                                Integer'Max
-                                  (0,
-                                   Integer'Min
-                                     (Integer (Max_Dots) - 1,
-                                      Integer (Raw_Y)));
-                           begin
-                              if Prev_X >= 0 then
-                                 Tui.Canvas.Draw_Line
-                                   (Canvas, Prev_X, Prev_Y,
-                                    Dot_X, Dot_Y);
-                              end if;
-                              Prev_X := Dot_X;
-                              Prev_Y := Dot_Y;
-                           end;
-                        end if;
-                     end;
-                  end loop;
-               end if;
-
-               for R in 0 .. Graph_Rows - 1 loop
-                  for C in 0 .. Plot_Cols - 1 loop
-                     Put_Glyph
-                       (F.B.all, Plot_Start + C, Y0 + 1 + R,
-                        Tui.Canvas.To_Cell
-                          (Canvas,
-                           Tui.Canvas.Dot_Size (R + 1),
-                           Tui.Canvas.Dot_Size (C + 1)),
-                        Line_Style);
-                  end loop;
-               end loop;
-            end;
+         if Eff_Min < 0.0 or else Eff_Min >= Eff_Max then
+            Eff_Min := 0.0;
+         elsif Eff_Min > Eff_Max - 0.001 then
+            Eff_Min := Eff_Max - 0.001;
+            if Eff_Min < 0.0 then
+               Eff_Min := 0.0;
+            end if;
+         end if;
+         Span := Eff_Max - Eff_Min;
+         if not (Span > 0.0) then
+            Eff_Min := 0.0;
+            Span := Eff_Max;
          end if;
 
-         Put_Glyph
-           (F.B.all, Axis_Col, Axis_Row, Glyph_Corner, Axis_Style);
-         for C in Axis_Col + 1 .. X0 + W - 1 loop
-            Put_Glyph
-              (F.B.all, C, Axis_Row, Glyph_Horizontal, Axis_Style);
-         end loop;
-
          declare
-            Start_Text : constant String :=
-              Image_Time (Now - Duration (Window_Seconds));
-            Mid_Text   : constant String :=
-              Image_Time (Now - Duration (Window_Seconds / 2));
-            End_Text   : constant String := Image_Time (Now);
+            Top_Label  : constant String := Ms3 (Eff_Max) & "ms";
+            Gutter_W   : constant Natural := Top_Label'Length;
+            Axis_Col   : constant Natural := X0 + Gutter_W;
+            Plot_Start : constant Natural := Axis_Col + 2;
+            Plot_Cols  : constant Natural :=
+              (if W > Gutter_W + 2 then W - Gutter_W - 2 else 0);
+            N_Ticks    : constant Natural :=
+              Natural'Max
+                (2, Natural'Min (7, Graph_Rows / 2));
+            Axis_Row   : constant Natural := Y0 + H - 2;
+            Time_Row   : constant Natural := Y0 + H - 1;
          begin
-            Tui.Buffer.Set_String
-              (F.B.all, Tui.Geometry.Coordinate (Plot_Start),
-               Tui.Geometry.Coordinate (Time_Row), Start_Text,
-               Axis_Style);
+            for R in 0 .. Graph_Rows - 1 loop
+               Put_Glyph
+                 (F.B.all, Axis_Col, Y0 + 1 + R,
+                  Glyph_Vertical, Axis_Style);
+            end loop;
 
-            if Plot_Cols > 8 then
+            for K in 0 .. N_Ticks - 1 loop
                declare
-                  Mid_X : constant Natural :=
-                    Natural'Min
-                      (Plot_Start + (Plot_Cols - 8) / 2,
-                       X0 + W - 8);
-                  End_X : constant Natural := X0 + W - 8;
+                  Tick_Row : constant Natural :=
+                    Natural (Float'Rounding
+                      (Float (K * (Graph_Rows - 1))
+                       / Float (N_Ticks - 1)));
+                  Value    : constant Float :=
+                    Eff_Min
+                    + Span * (1.0 - Float (K) / Float (N_Ticks - 1));
+                  Label    : constant String := Ms3 (Value) & "ms";
+                  Label_X  : constant Natural :=
+                    (if Label'Length <= Gutter_W
+                     then Axis_Col - Label'Length
+                     else X0);
                begin
                   Tui.Buffer.Set_String
-                    (F.B.all, Tui.Geometry.Coordinate (Mid_X),
-                     Tui.Geometry.Coordinate (Time_Row), Mid_Text,
-                     Axis_Style);
-                  Tui.Buffer.Set_String
-                    (F.B.all, Tui.Geometry.Coordinate (End_X),
-                     Tui.Geometry.Coordinate (Time_Row), End_Text,
-                     Axis_Style);
+                    (F.B.all, Tui.Geometry.Coordinate (Label_X),
+                     Tui.Geometry.Coordinate (Y0 + 1 + Tick_Row),
+                     Label, Axis_Style);
+               end;
+            end loop;
+
+            if Plot_Cols > 1 and then Graph_Rows > 0 then
+               declare
+                  Canvas : Tui.Canvas.Canvas :=
+                    Tui.Canvas.Create
+                      (Rows => Tui.Canvas.Dot_Size (Graph_Rows),
+                       Cols => Tui.Canvas.Dot_Size (Plot_Cols));
+                  Max_Dots : constant Natural := Graph_Rows * 4;
+                  Count    : constant Natural := Ping_Stats.Length (Hist);
+                  Shown    : constant Natural :=
+                    Natural'Min (Count, Window_Seconds);
+                  Prev_X   : Integer := -1;
+                  Prev_Y   : Integer := -1;
+               begin
+                  if Shown > 0 then
+                     --  Oldest visible age first so segments run left to
+                     --  right.
+                     for Age in reverse 0 .. Shown - 1 loop
+                        declare
+                           S : constant Ping_Parse.Sample :=
+                             Ping_Stats.Element (Hist, Count - Age);
+                        begin
+                           if S.Lost then
+                              Prev_X := -1;
+                              Prev_Y := -1;
+                           else
+                              declare
+                                 Frac  : constant Float :=
+                                   Float (Window_Seconds - Age)
+                                   / Float (Window_Seconds);
+                                 Dot_X : constant Integer :=
+                                   Integer'Max
+                                     (0,
+                                      Integer'Min
+                                        (2 * Integer (Plot_Cols) - 1,
+                                         Integer
+                                           (Float'Rounding
+                                              (Frac
+                                               * Float
+                                                   (2 * Plot_Cols - 1)))));
+                                 Frac_Y : constant Float :=
+                                   (if Span > 0.0
+                                    then (S.Time_Ms - Eff_Min) / Span
+                                    else 0.0);
+                                 Clamped : constant Float :=
+                                   Float'Max (0.0, Float'Min (1.0, Frac_Y));
+                                 Raw_Y : constant Float :=
+                                   Float (Max_Dots)
+                                   - Float'Ceiling
+                                       (Clamped * Float (Max_Dots));
+                                 Dot_Y : constant Integer :=
+                                   Integer'Max
+                                     (0,
+                                      Integer'Min
+                                        (Integer (Max_Dots) - 1,
+                                         Integer (Raw_Y)));
+                              begin
+                                 if Prev_X >= 0 then
+                                    Tui.Canvas.Draw_Line
+                                      (Canvas, Prev_X, Prev_Y,
+                                       Dot_X, Dot_Y);
+                                 end if;
+                                 Prev_X := Dot_X;
+                                 Prev_Y := Dot_Y;
+                              end;
+                           end if;
+                        end;
+                     end loop;
+                  end if;
+
+                  for R in 0 .. Graph_Rows - 1 loop
+                     for C in 0 .. Plot_Cols - 1 loop
+                        Put_Glyph
+                          (F.B.all, Plot_Start + C, Y0 + 1 + R,
+                           Tui.Canvas.To_Cell
+                             (Canvas,
+                              Tui.Canvas.Dot_Size (R + 1),
+                              Tui.Canvas.Dot_Size (C + 1)),
+                           Line_Style);
+                     end loop;
+                  end loop;
                end;
             end if;
+
+            Put_Glyph
+              (F.B.all, Axis_Col, Axis_Row, Glyph_Corner, Axis_Style);
+            for C in Axis_Col + 1 .. X0 + W - 1 loop
+               Put_Glyph
+                 (F.B.all, C, Axis_Row, Glyph_Horizontal, Axis_Style);
+            end loop;
+
+            declare
+               Start_Text : constant String :=
+                 Image_Time (Now - Duration (Window_Seconds));
+               Mid_Text   : constant String :=
+                 Image_Time (Now - Duration (Window_Seconds / 2));
+               End_Text   : constant String := Image_Time (Now);
+            begin
+               Tui.Buffer.Set_String
+                 (F.B.all, Tui.Geometry.Coordinate (Plot_Start),
+                  Tui.Geometry.Coordinate (Time_Row), Start_Text,
+                  Axis_Style);
+
+               if Plot_Cols > 8 then
+                  declare
+                     Mid_X : constant Natural :=
+                       Natural'Min
+                         (Plot_Start + (Plot_Cols - 8) / 2,
+                          X0 + W - 8);
+                     End_X : constant Natural := X0 + W - 8;
+                  begin
+                     Tui.Buffer.Set_String
+                       (F.B.all, Tui.Geometry.Coordinate (Mid_X),
+                        Tui.Geometry.Coordinate (Time_Row), Mid_Text,
+                        Axis_Style);
+                     Tui.Buffer.Set_String
+                       (F.B.all, Tui.Geometry.Coordinate (End_X),
+                        Tui.Geometry.Coordinate (Time_Row), End_Text,
+                        Axis_Style);
+                  end;
+               end if;
+            end;
          end;
       end;
    end Render;

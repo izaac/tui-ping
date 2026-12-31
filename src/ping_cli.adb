@@ -6,29 +6,121 @@ package body Ping_CLI is
 
    use Ada.Strings.Unbounded;
 
+   function Parse_Positive (S : String; Value : out Positive)
+     return Boolean;
+   function Parse_Ms (S : String; Value : out Float) return Boolean;
+
+   function Parse_Positive (S : String; Value : out Positive) return Boolean
+   is
+      Acc : Natural := 0;
+   begin
+      Value := 1;
+      if S'Length = 0 then
+         return False;
+      end if;
+      for C of S loop
+         if C not in '0' .. '9' then
+            return False;
+         end if;
+         declare
+            D : constant Natural :=
+              Character'Pos (C) - Character'Pos ('0');
+         begin
+            if Acc > (Natural'Last - D) / 10 then
+               return False;
+            end if;
+            Acc := Acc * 10 + D;
+         end;
+      end loop;
+      if Acc = 0 then
+         return False;
+      end if;
+      Value := Positive (Acc);
+      return True;
+   end Parse_Positive;
+
+   function Parse_Ms (S : String; Value : out Float) return Boolean is
+      Max_Value  : constant Long_Float := 1.0E12;
+      Int_Part   : Long_Float := 0.0;
+      Frac_Part  : Long_Float := 0.0;
+      Scale      : Long_Float := 0.1;
+      Seen_Dot   : Boolean := False;
+      Seen_Digit : Boolean := False;
+   begin
+      Value := 0.0;
+      if S'Length = 0 then
+         return False;
+      end if;
+      for C of S loop
+         if C = '.' then
+            if Seen_Dot then
+               return False;
+            end if;
+            Seen_Dot := True;
+         elsif C in '0' .. '9' then
+            Seen_Digit := True;
+            declare
+               D : constant Long_Float :=
+                 Long_Float (Character'Pos (C) - Character'Pos ('0'));
+            begin
+               if not Seen_Dot then
+                  Int_Part := Int_Part * 10.0 + D;
+                  if Int_Part > Max_Value then
+                     return False;
+                  end if;
+               else
+                  Frac_Part := Frac_Part + D * Scale;
+                  Scale := Scale * 0.1;
+               end if;
+            end;
+         else
+            return False;
+         end if;
+      end loop;
+      if not Seen_Digit then
+         return False;
+      end if;
+      declare
+         Total : constant Long_Float := Int_Part + Frac_Part;
+      begin
+         if Total > Max_Value then
+            return False;
+         end if;
+         Value := Float (Total);
+      end;
+      return True;
+   end Parse_Ms;
+
    function Parse (Args : String_List) return Parse_Result is
       Result    : Parse_Result;
       End_Opts  : Boolean := False;
       Has_Host  : Boolean := False;
+      Has_Y_Min : Boolean := False;
+      Has_Y_Max : Boolean := False;
       Host      : Unbounded_String := Null_Unbounded_String;
 
       function Bad (Msg : String) return Parse_Result is
         ((Action  => Bad_Args,
           Target  => Null_Unbounded_String,
-          Message => To_Unbounded_String (Msg)));
+          Message => To_Unbounded_String (Msg),
+          others  => <>));
+
+      I : Natural := Args'First;
    begin
-      for I in Args'Range loop
+      while I <= Args'Last loop
          declare
             Arg : constant String := To_String (Args (I));
          begin
             if not End_Opts and then Arg = "--" then
                End_Opts := True;
+               I := I + 1;
             elsif not End_Opts and then (Arg = "-h" or else Arg = "--help")
             then
                return
                  (Action  => Show_Help,
                   Target  => Null_Unbounded_String,
-                  Message => Null_Unbounded_String);
+                  Message => Null_Unbounded_String,
+                  others  => <>);
             elsif not End_Opts
               and then (Arg = "-v"
                         or else Arg = "-V"
@@ -37,7 +129,126 @@ package body Ping_CLI is
                return
                  (Action  => Show_Version,
                   Target  => Null_Unbounded_String,
-                  Message => Null_Unbounded_String);
+                  Message => Null_Unbounded_String,
+                  others  => <>);
+            elsif not End_Opts and then Arg = "-0" then
+               Result.Y_Min := 0.0;
+               Has_Y_Min := True;
+               I := I + 1;
+            elsif not End_Opts
+              and then (Arg = "-b" or else Arg = "--buffer")
+            then
+               if I = Args'Last then
+                  return Bad ("option requires an argument: " & Arg);
+               end if;
+               I := I + 1;
+               declare
+                  Raw  : constant String := To_String (Args (I));
+                  Secs : Positive;
+               begin
+                  if not Parse_Positive (Raw, Secs) then
+                     return Bad ("invalid buffer value: " & Raw);
+                  end if;
+                  Result.Window_Seconds := Secs;
+               end;
+               I := I + 1;
+            elsif not End_Opts
+              and then Arg'Length > 2
+              and then Arg (Arg'First .. Arg'First + 1) = "-b"
+            then
+               declare
+                  Raw  : constant String :=
+                    Arg (Arg'First + 2 .. Arg'Last);
+                  Secs : Positive;
+               begin
+                  if not Parse_Positive (Raw, Secs) then
+                     return Bad ("invalid buffer value: " & Raw);
+                  end if;
+                  Result.Window_Seconds := Secs;
+               end;
+               I := I + 1;
+            elsif not End_Opts
+              and then Arg'Length >= 9
+              and then Arg (Arg'First .. Arg'First + 8) = "--buffer="
+            then
+               declare
+                  Raw  : constant String :=
+                    (if Arg'Length > 9
+                     then Arg (Arg'First + 9 .. Arg'Last)
+                     else "");
+                  Secs : Positive;
+               begin
+                  if not Parse_Positive (Raw, Secs) then
+                     return Bad ("invalid buffer value: " & Raw);
+                  end if;
+                  Result.Window_Seconds := Secs;
+               end;
+               I := I + 1;
+            elsif not End_Opts
+              and then (Arg = "--ymin" or else Arg = "--ymax")
+            then
+               if I = Args'Last then
+                  return Bad ("option requires an argument: " & Arg);
+               end if;
+               I := I + 1;
+               declare
+                  Raw : constant String := To_String (Args (I));
+                  Val : Float;
+               begin
+                  if not Parse_Ms (Raw, Val) then
+                     return Bad ("invalid " & Arg & " value: " & Raw);
+                  end if;
+                  if Arg = "--ymin" then
+                     Result.Y_Min := Val;
+                     Has_Y_Min := True;
+                  else
+                     if Val <= 0.0 then
+                        return Bad ("--ymax must be greater than 0");
+                     end if;
+                     Result.Y_Max := Val;
+                     Has_Y_Max := True;
+                  end if;
+               end;
+               I := I + 1;
+            elsif not End_Opts
+              and then Arg'Length >= 7
+              and then Arg (Arg'First .. Arg'First + 6) = "--ymin="
+            then
+               declare
+                  Raw : constant String :=
+                    (if Arg'Length > 7
+                     then Arg (Arg'First + 7 .. Arg'Last)
+                     else "");
+                  Val : Float;
+               begin
+                  if not Parse_Ms (Raw, Val) then
+                     return Bad ("invalid --ymin value: " & Raw);
+                  end if;
+                  Result.Y_Min := Val;
+                  Has_Y_Min := True;
+               end;
+               I := I + 1;
+            elsif not End_Opts
+              and then Arg'Length >= 7
+              and then Arg (Arg'First .. Arg'First + 6) = "--ymax="
+            then
+               declare
+                  Raw : constant String :=
+                    (if Arg'Length > 7
+                     then Arg (Arg'First + 7 .. Arg'Last)
+                     else "");
+                  Val : Float;
+               begin
+                  if not Parse_Ms (Raw, Val) then
+                     return Bad ("invalid --ymax value: " & Raw);
+                  end if;
+                  if Val <= 0.0 then
+                     return Bad ("--ymax must be greater than 0");
+                  end if;
+                  Result.Y_Max := Val;
+                  Has_Y_Max := True;
+               end;
+               I := I + 1;
             elsif not End_Opts
               and then Arg'Length > 0
               and then Arg (Arg'First) = '-'
@@ -50,9 +261,15 @@ package body Ping_CLI is
             else
                Host := Args (I);
                Has_Host := True;
+               I := I + 1;
             end if;
          end;
       end loop;
+      if Has_Y_Min and then Has_Y_Max
+        and then Result.Y_Min >= Result.Y_Max
+      then
+         return Bad ("--ymin must be less than --ymax");
+      end if;
       Result.Action := Run;
       Result.Target := Host;
       return Result;
@@ -76,6 +293,13 @@ package body Ping_CLI is
         " 1.1.1.1)" & Latin_1.LF &
         Latin_1.LF &
         "Options:" & Latin_1.LF &
+        "  -b, --buffer SEC    Seconds shown in the graph (default:" &
+        " 30)" & Latin_1.LF &
+        "  --ymin MS           Y-axis minimum in ms (default: 0)" &
+        Latin_1.LF &
+        "  --ymax MS           Y-axis maximum in ms (default:" &
+        " auto)" & Latin_1.LF &
+        "  -0                  Same as --ymin 0" & Latin_1.LF &
         "  -h, --help          Show this help and exit" & Latin_1.LF &
         "  -v, -V, --version   Show version and exit" & Latin_1.LF &
         "  --                  End of options; next argument is HOST" &
@@ -92,6 +316,8 @@ package body Ping_CLI is
         "  tui-ping" & Latin_1.LF &
         "  tui-ping example.com" & Latin_1.LF &
         "  tui-ping -- 192.0.2.10" & Latin_1.LF &
+        "  tui-ping -b 60 example.com" & Latin_1.LF &
+        "  tui-ping --ymin 10 --ymax 100 1.1.1.1" & Latin_1.LF &
         Latin_1.LF &
         "Exit status:" & Latin_1.LF &
         "  0  Success" & Latin_1.LF &
