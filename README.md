@@ -17,7 +17,7 @@ The default target is `1.1.1.1`. Pass a host to watch something else:
 
 - `-h`, `--help`: show usage, options, keys, examples and exit status, then exit 0. Works with
   stdout piped or redirected; no terminal or `ping` spawn is needed.
-- `-v`, `-V`, `--version`: print `tui-ping 0.2.0` and exit 0.
+- `-v`, `-V`, `--version`: print `tui-ping 0.2.1` and exit 0.
 - `-b SEC`, `-bSEC`, `--buffer SEC`, `--buffer=SEC`: seconds shown in the graph, a positive integer
   (default 30). The 200-sample history covers 40 seconds at the default 0.2 second interval, so
   wider windows clip to 200 samples. For example `tui_ping -b 60 example.com`.
@@ -49,25 +49,25 @@ Prebuilt Linux x86_64 packages are attached to every GitHub Release, with checks
 
 ### Debian, Ubuntu
 
-Download `tui-ping_0.2.0_amd64.deb` from the latest release, then:
+Download `tui-ping_0.2.1_amd64.deb` from the latest release, then:
 
-    sudo apt install ./tui-ping_0.2.0_amd64.deb
+    sudo apt install ./tui-ping_0.2.1_amd64.deb
 
 ### Fedora, RHEL, Rocky Linux
 
-Download `tui-ping-0.2.0-1.x86_64.rpm`, then:
+Download `tui-ping-0.2.1-1.x86_64.rpm`, then:
 
-    sudo dnf install ./tui-ping-0.2.0-1.x86_64.rpm
+    sudo dnf install ./tui-ping-0.2.1-1.x86_64.rpm
 
 ### Slackware
 
-Download `tui-ping-0.2.0-amd64-1.tgz`, then:
+Download `tui-ping-0.2.1-amd64-1.tgz`, then:
 
-    sudo installpkg tui-ping-0.2.0-amd64-1.tgz
+    sudo installpkg tui-ping-0.2.1-amd64-1.tgz
 
 ### Any Linux (tarball)
 
-    tar xzf tui-ping-0.2.0-amd64.tar.gz
+    tar xzf tui-ping-0.2.1-amd64.tar.gz
     sudo install -Dm755 usr/bin/tui_ping /usr/local/bin/tui_ping
 
 ### Nix and NixOS (Linux and macOS)
@@ -85,10 +85,10 @@ does exactly that and swaps `gping` for `tui-ping`.
 
 ### macOS
 
-Prebuilt Apple Silicon tarballs are attached to releases as `tui-ping-0.2.0-darwin-arm64.tar.gz`
+Prebuilt Apple Silicon tarballs are attached to releases as `tui-ping-0.2.1-darwin-arm64.tar.gz`
 (the binary links only libSystem):
 
-    tar xzf tui-ping-0.2.0-darwin-arm64.tar.gz bin/tui_ping
+    tar xzf tui-ping-0.2.1-darwin-arm64.tar.gz bin/tui_ping
     sudo mkdir -p /usr/local/bin
     sudo install -m 755 bin/tui_ping /usr/local/bin/tui_ping
 
