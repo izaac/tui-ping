@@ -53,6 +53,10 @@ for intent only.
 
 ## Hard rules
 
+- Priority order: aviation-grade robustness first (bounds safety, contracts, deterministic tests,
+  clean process and terminal teardown), then gping parity. A parity or visual deviation is
+  acceptable only when it protects robustness or correctness, and it must be documented in
+  docs/parity.md.
 - No ncurses, no Rust, no downloaded toolchains; pure Ada plus Interfaces.C (GNAT.Expect and
   GNAT.OS_Lib come from the compiler runtime).
 - No GPL dependencies in the root manifest.
