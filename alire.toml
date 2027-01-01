@@ -11,7 +11,7 @@ tags = ["tui", "ping", "example"]
 executables = ["tui_ping"]
 
 [[depends-on]]
-tui = "~0.2.0"
+tui = "~0.3.0"
 
 [[pins]]
 tui = { path='../tui' }

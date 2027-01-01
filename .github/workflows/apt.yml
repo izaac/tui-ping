@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: izaac/tui
-          ref: v0.2.2
+          ref: v0.3.0
           path: tui
       - uses: alire-project/setup-alire@v6
       - name: Build and package deb
