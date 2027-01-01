@@ -185,12 +185,14 @@ contracts, 11 initialization checks, 19 termination checks), 0 unproved, 0 justi
 assertions run on every call, and check the parser and CLI Post conditions plus stats and P95
 bounds. Seeds and AFL++ dictionaries live in `tests/fuzz/seeds/` and `tests/fuzz/dicts/`.
 
-`just fuzz` runs `tests/fuzz/run_fuzz.sh`, which builds the harnesses with `gprbuild` and on Linux
-runs `afl-fuzz -Q` (AFL++ QEMU mode) for 20 seconds per harness, printing `edges_found`,
-`bitmap_cvg`, crashes and hangs and failing on any crash or hang. On macOS use `just fuzz --smoke`,
-which runs every seed and empty input through the binaries without AFL; the harnesses build and run
-on macOS and Linux. The Fuzz workflow runs the script on `ubuntu-latest` with Nix `gnat`, `gprbuild`
-and `aflplusplus`, and uploads `fuzz-out` logs and crashes as an artifact.
+`just fuzz` runs `tests/fuzz/run_fuzz.sh`, which builds the harnesses with `gprbuild`. On Linux the
+default runs `afl-fuzz -Q` (coverage-guided AFL++ QEMU mode) for 20 seconds per harness, printing
+`edges_found`, `bitmap_cvg`, crashes and hangs and failing on any crash or hang; `--dumb` uses AFL++
+dumb mutation mode (`-n`) without QEMU. On macOS use `just fuzz --smoke`, which runs every seed and
+empty input through the binaries without AFL; `--dumb` falls back to the same smoke run. The Fuzz
+workflow runs the script with `--dumb` on `ubuntu-latest` with Nix `gnat`, `gprbuild` and
+`aflplusplus`, because the QEMU fork server fails on the GitHub runner, and uploads the tarred
+`fuzz-artifacts.tgz` logs and crashes as a single artifact.
 
 ## Requirements
 

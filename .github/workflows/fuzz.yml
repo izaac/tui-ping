@@ -21,16 +21,26 @@ jobs:
 
       - uses: DeterminateSystems/nix-installer-action@v23 # v23
 
-      - name: Build and run AFL++ QEMU fuzzing
+      - name: Build and run AFL++ dumb-mode fuzzing
         run: |
           set -euo pipefail
           nix shell nixpkgs#gnat nixpkgs#gprbuild nixpkgs#aflplusplus -c \
-            sh tests/fuzz/run_fuzz.sh --seconds 20 --afl-out fuzz-out
+            sh tests/fuzz/run_fuzz.sh --dumb --seconds 20 --afl-out fuzz-out
+
+      - name: Package fuzzing artifacts
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -d fuzz-out ]; then
+            tar czf fuzz-artifacts.tgz fuzz-out
+          else
+            echo "no fuzz-out directory to package" >&2
+          fi
 
       - name: Upload fuzzing artifacts
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: fuzz-out
-          path: fuzz-out
+          name: fuzz-artifacts
+          path: fuzz-artifacts.tgz
           if-no-files-found: warn
