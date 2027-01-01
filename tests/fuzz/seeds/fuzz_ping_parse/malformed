@@ -1,0 +1,6 @@
+garbage
+icmp_seq=abc time=1 ms
+icmp_seq=1 time=.5 ms
+icmp_seq=1 time=1.2.3 ms
+icmp_seq=12abc time=1 ms
+Request timeout for icmp_seq=

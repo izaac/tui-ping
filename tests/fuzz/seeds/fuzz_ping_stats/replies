@@ -1,0 +1,5 @@
+64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=1.5 ms
+64 bytes from 1.1.1.1: icmp_seq=2 ttl=57 time=2.0 ms
+64 bytes from 1.1.1.1: icmp_seq=3 ttl=57 time=0.5 ms
+64 bytes from 1.1.1.1: icmp_seq=4 ttl=57 time=100.0 ms
+64 bytes from 1.1.1.1: icmp_seq=5 ttl=57 time=12.3 ms

@@ -1,0 +1,5 @@
+64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=4.0 ms
+Request timeout for icmp_seq 2
+no answer yet for icmp_seq=3
+64 bytes from 1.1.1.1: icmp_seq=4 ttl=57 time=8.0 ms
+Request timeout for icmp_seq 5

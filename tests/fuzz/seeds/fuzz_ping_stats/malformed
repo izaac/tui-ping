@@ -1,0 +1,4 @@
+garbage
+icmp_seq=abc time=1 ms
+icmp_seq=1 time=.5 ms
+time=1 ms

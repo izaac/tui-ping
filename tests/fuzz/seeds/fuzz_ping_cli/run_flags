@@ -1,0 +1,9 @@
+-b
+60
+-n
+0.5
+--ymin
+10
+--ymax
+100
+example.com

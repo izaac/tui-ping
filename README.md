@@ -177,6 +177,21 @@ status (2027-01-01): 205 checks all proved (116 run-time checks, 40 assertions, 
 contracts, 11 initialization checks, 19 termination checks), 0 unproved, 0 justified, no
 `pragma Assume`.
 
+### Fuzzing
+
+`tests/fuzz/` holds pure Ada stdin harnesses for `Ping_Parse.Parse_Line`, `Ping_CLI.Parse` and
+`Ping_Stats` (add, push, window max, jitter and p95). They compile the app sources directly with
+`-gnat2022 -gnatwa -gnatwe -gnato -gnatVa -gnata -gnaty3 -gnatyM79 -gnaty`, so contracts and
+assertions run on every call, and check the parser and CLI Post conditions plus stats and P95
+bounds. Seeds and AFL++ dictionaries live in `tests/fuzz/seeds/` and `tests/fuzz/dicts/`.
+
+`just fuzz` runs `tests/fuzz/run_fuzz.sh`, which builds the harnesses with `gprbuild` and on Linux
+runs `afl-fuzz -Q` (AFL++ QEMU mode) for 20 seconds per harness, printing `edges_found`,
+`bitmap_cvg`, crashes and hangs and failing on any crash or hang. On macOS use `just fuzz --smoke`,
+which runs every seed and empty input through the binaries without AFL; the harnesses build and run
+on macOS and Linux. The Fuzz workflow runs the script on `ubuntu-latest` with Nix `gnat`, `gprbuild`
+and `aflplusplus`, and uploads `fuzz-out` logs and crashes as an artifact.
+
 ## Requirements
 
 - Linux or macOS with `ping` on PATH

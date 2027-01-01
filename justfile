@@ -40,6 +40,10 @@ bbt: build
 run target="1.1.1.1":
     alr run -- {{target}}
 
+# Fuzz pure-logic harnesses (Linux AFL++ QEMU; use `just fuzz --smoke` on macOS).
+fuzz *args:
+    sh tests/fuzz/run_fuzz.sh {{args}}
+
 # Build the Nix flake package.
 nix-build:
     nix build . --print-out-paths

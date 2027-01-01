@@ -6,3 +6,6 @@
 /tests/bin/
 /tests/alire/
 /tests/config/
+/tests/fuzz/obj/
+/tests/fuzz/bin/
+/fuzz-out/
