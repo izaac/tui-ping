@@ -3,11 +3,17 @@
 Small dependency-free Python tools used to compare terminal UIs visually (gping vs tui-ping,
 before/after layout changes, regression evidence).
 
-- `pty_capture.py`: runs a command on a fresh pty with a fixed window size, records the raw ANSI
-  stream for N seconds, then sends `q` and Ctrl-C. With `--stats` it also prints `capture_bytes`,
-  `elapsed_ms` and the child peak RSS as `maxrss_bytes` (Linux: sampled from the child's
-  `/proc/<pid>/status` VmHWM because `ru_maxrss` includes the Python parent; macOS: `ru_maxrss`
-  bytes).
+`ansi_screen.py`, `pty_capture.py` and `test_ansi_screen.py` are shared symlinks into
+`../../tui/tools/` (canonical in the `tui` repo, see `../tui/tools/README.md`). Running them from
+this repository requires the sibling `tui` checkout at `../tui`. `tools/README.md` is specific to
+tui-ping.
+
+- `pty_capture.py`: runs a command on a fresh pty with a fixed window size and records the raw ANSI
+  stream. Interactive commands are stopped after `--seconds` with `q` and Ctrl-C; one-shot commands
+  exit on their own and the capture finishes immediately. With `--stats` it also prints
+  `capture_bytes`, `elapsed_ms`, the child peak RSS as `maxrss_bytes` (Linux: sampled from the
+  child's `/proc/<pid>/status` VmHWM because `ru_maxrss` includes the Python parent; macOS:
+  `ru_maxrss` bytes) and `exit_status`.
 - `ansi_screen.py`: replays a raw capture (CUP/CHA/VPA, relative moves, ED/EL, ICH/DCH, save/restore
   cursor, SGR ignored) into the final text grid. Braille glyphs are single cells; colors are not
   shown.

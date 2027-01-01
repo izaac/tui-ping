@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     tui = {
-      url = "github:izaac/tui/v0.2.0";
+      url = "github:izaac/tui/v0.2.2";
       flake = false;
     };
   };
@@ -42,7 +42,7 @@
 
           cat > "$TMPDIR/work/tui/config/tui_config.gpr" <<EOF
           abstract project Tui_Config is
-             Crate_Version := "0.2.0";
+             Crate_Version := "0.2.2";
              Alire_Host_OS := "$host_os";
              Ada_Compiler_Switches := External_As_List ("ADAFLAGS", " ");
              Ada_Compiler_Switches := Ada_Compiler_Switches &
@@ -56,7 +56,7 @@
           pragma Style_Checks (Off);
           package Tui_Config is
              pragma Pure;
-             Crate_Version : constant String := "0.2.0";
+             Crate_Version : constant String := "0.2.2";
              Alire_Host_OS : constant String := "$host_os";
              type Build_Profile_Kind is (release, validation, development);
              Build_Profile : constant Build_Profile_Kind := release;

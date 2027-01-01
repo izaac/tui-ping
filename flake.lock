@@ -25,16 +25,16 @@
     "tui": {
       "flake": false,
       "locked": {
-        "lastModified": 1798749829,
-        "narHash": "sha256-squCqECaBFvCuuL4eVjlMBo2CEtkHG+C5kuGgn9pHmA=",
+        "lastModified": 1798769588,
+        "narHash": "sha256-hlkQmcgLJ1toZ9uqjbEVba9iNJlLUIK8CpbpCjZ3jZU=",
         "owner": "izaac",
         "repo": "tui",
-        "rev": "6a9310e51958d14988cc884f9960fd7acfa10eb1",
+        "rev": "24c4432625c66f4d0c4d911d8903106fe7ddbf6e",
         "type": "github"
       },
       "original": {
         "owner": "izaac",
-        "ref": "v0.2.0",
+        "ref": "v0.2.2",
         "repo": "tui",
         "type": "github"
       }
