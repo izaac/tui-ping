@@ -1,6 +1,6 @@
 # tui-ping
 
-<p align="center"><img src="docs/icon.png" alt="tui-ping icon" width="128"></p>
+<p align="center"><img src="docs/icon.png?v=2" alt="tui-ping icon" width="128"></p>
 
 Ping, but it draws a graph.
 
