@@ -30,7 +30,7 @@ package Ping_CLI is
    type String_List is
      array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
-   Version : constant String := "0.2.1";
+   Version : constant String := "0.2.2";
 
    --  Parses command-line arguments, excluding the program name. The
    --  result Target is empty for Run when no positional argument was
@@ -43,7 +43,7 @@ package Ping_CLI is
           Parse'Result.Message /= ""
           and then Parse'Result.Target = "");
 
-   --  One-line version string: "tui-ping 0.2.1".
+   --  One-line version string: "tui-ping 0.2.2".
    function Version_Text return String with
      Post => Version_Text'Result = "tui-ping " & Version;
 

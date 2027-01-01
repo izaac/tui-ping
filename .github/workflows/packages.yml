@@ -42,8 +42,9 @@ jobs:
         working-directory: tui-ping
         run: |
           chmod +x packaging/package.sh
+          version=$(sed -n 's/^version = "\([0-9.]*\)".*/\1/p' alire.toml)
           for fmt in deb rpm slackware tarball; do
-            packaging/package.sh 0.1.0 amd64 "$fmt"
+            packaging/package.sh "$version" amd64 "$fmt"
           done
       - uses: actions/upload-artifact@v7
         with:
