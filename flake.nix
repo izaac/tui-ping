@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     tui = {
-      url = "github:izaac/tui/v0.3.0";
+      url = "github:izaac/tui/v0.4.0";
       flake = false;
     };
   };
