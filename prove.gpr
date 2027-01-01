@@ -1,0 +1,18 @@
+--  SPARK proof project for the Ping_Parse and Ping_Stats pure core.
+--  Standalone: no Alire config project, no main, no runtime IO.
+project Prove is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj/prove";
+   for Create_Missing_Dirs use "True";
+   for Languages use ("Ada");
+   for Source_Files use
+     ("ping_parse.ads", "ping_parse.adb",
+      "ping_parse_core.ads", "ping_parse_core.adb",
+      "ping_stats.ads", "ping_stats.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022");
+   end Compiler;
+
+end Prove;

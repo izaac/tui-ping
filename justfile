@@ -16,6 +16,26 @@ validate:
 test:
     alr test
 
+# Prove the Ping_Parse and Ping_Stats SPARK core (x86_64-linux / plex).
+prove:
+    nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 -c gnatprove -P prove.gpr --level=2 -j8 --timeout=5
+
+# Run bbt CLI scenarios (needs bbt: alr install bbt, or build from source).
+bbt: build
+    #!/bin/sh
+    set -eu
+    if command -v bbt >/dev/null 2>&1; then
+        run_bbt=bbt
+    elif [ -x "$HOME/.alire/bin/bbt" ]; then
+        run_bbt="$HOME/.alire/bin/bbt"
+    else
+        echo "bbt not found; install it with: alr install bbt" >&2
+        exit 1
+    fi
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    "$run_bbt" --tmp_dir "$tmp" docs/cli-tests.md
+
 # Run against a target (default 1.1.1.1).
 run target="1.1.1.1":
     alr run -- {{target}}

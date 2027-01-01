@@ -1,3 +1,6 @@
 [MD013]
 line-length = 100
 code-blocks = false
+
+[MD033]
+allowed-elements = ["p", "img"]

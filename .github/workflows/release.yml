@@ -1,7 +1,7 @@
 name: Release
 
 # Builds static Linux packages on tag push and attaches them (plus SHA256SUMS)
-# to the GitHub Release. Artifacts: deb, rpm, Slackware tgz, tarball.
+# to the GitHub Release. Artifacts: deb, rpm, Slackware tgz, tarball, AppImage.
 on:
   push:
     tags: ["v*"]
@@ -46,8 +46,24 @@ jobs:
           for fmt in deb rpm slackware tarball; do
             packaging/package.sh "$version" amd64 "$fmt"
           done
+          # Pinned AppImageKit tooling; the sha256 check fails if the
+          # "continuous" assets are rebuilt upstream.
+          mkdir -p /tmp/appimage-tools
+          curl -fsSL -o /tmp/appimage-tools/appimagetool-x86_64.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          curl -fsSL -o /tmp/appimage-tools/runtime-x86_64 \
+            https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
+          printf '%s  %s\n' \
+            e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03 appimagetool-x86_64.AppImage \
+            617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46 runtime-x86_64 \
+            > /tmp/appimage-tools/SHA256SUMS
+          (cd /tmp/appimage-tools && sha256sum -c SHA256SUMS)
+          chmod +x /tmp/appimage-tools/appimagetool-x86_64.AppImage
+          export APPIMAGETOOL=/tmp/appimage-tools/appimagetool-x86_64.AppImage
+          export APPIMAGE_RUNTIME=/tmp/appimage-tools/runtime-x86_64
+          packaging/package.sh "$version" amd64 appimage
           sha256sum tui-ping_*.deb tui-ping-*.rpm tui-ping-*.tgz \
-            tui-ping-*.tar.gz > SHA256SUMS
+            tui-ping-*.tar.gz tui-ping-*.AppImage > SHA256SUMS
           cat SHA256SUMS
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
@@ -58,6 +74,7 @@ jobs:
             tui-ping/tui-ping-*.rpm
             tui-ping/tui-ping-*.tgz
             tui-ping/tui-ping-*.tar.gz
+            tui-ping/tui-ping-*.AppImage
             tui-ping/SHA256SUMS
 
   release-macos:

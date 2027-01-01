@@ -68,3 +68,29 @@ jobs:
       - name: Test
         working-directory: tui-ping
         run: alr test
+
+      - name: bbt CLI scenarios
+        if: runner.os == 'Linux'
+        working-directory: tui-ping
+        run: |
+          set -euo pipefail
+          # Build pinned bbt main: the indexed macOS crate is too old for
+          # GNAT 16 and bbt's own CI pins macos-15 for its linker, so macOS
+          # skips this step.
+          git init -q "$RUNNER_TEMP/bbt"
+          git -C "$RUNNER_TEMP/bbt" fetch -q --depth 1 \
+            https://github.com/LionelDraghi/bbt \
+            31e30ac7834d11d99b82d38374c7c590d1519816
+          git -C "$RUNNER_TEMP/bbt" checkout -q FETCH_HEAD
+          git init -q "$RUNNER_TEMP/sysinfo"
+          git -C "$RUNNER_TEMP/sysinfo" fetch -q --depth 1 \
+            https://github.com/LionelDraghi/sysinfo \
+            d98fe72e6daae4ae6398f7e2e132d3f3ffc27d3b
+          git -C "$RUNNER_TEMP/sysinfo" checkout -q FETCH_HEAD
+          (cd "$RUNNER_TEMP/bbt" && alr -n build)
+          mkdir -p "$HOME/.alire/bin"
+          install -m 755 "$RUNNER_TEMP/bbt/bbt" "$HOME/.alire/bin/bbt"
+          export PATH="$HOME/.alire/bin:$PATH"
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          bbt --tmp_dir "$tmp" docs/cli-tests.md

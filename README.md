@@ -1,5 +1,7 @@
 # tui-ping
 
+<p align="center"><img src="docs/icon.png" alt="tui-ping icon" width="128"></p>
+
 Ping, but it draws a graph.
 
 tui-ping is a tiny live ping monitor written in Ada 2022 on top of the `tui` terminal UI library. It
@@ -17,7 +19,7 @@ The default target is `1.1.1.1`. Pass a host to watch something else:
 
 - `-h`, `--help`: show usage, options, keys, examples and exit status, then exit 0. Works with
   stdout piped or redirected; no terminal or `ping` spawn is needed.
-- `-v`, `-V`, `--version`: print `tui-ping 0.2.2` and exit 0.
+- `-v`, `-V`, `--version`: print `tui-ping 0.2.3` and exit 0.
 - `-b SEC`, `-bSEC`, `--buffer SEC`, `--buffer=SEC`: seconds shown in the graph, a positive integer
   (default 30). The 200-sample history covers 40 seconds at the default 0.2 second interval, so
   wider windows clip to 200 samples. For example `tui_ping -b 60 example.com`.
@@ -49,25 +51,25 @@ Prebuilt Linux x86_64 packages are attached to every GitHub Release, with checks
 
 ### Debian, Ubuntu
 
-Download `tui-ping_0.2.2_amd64.deb` from the latest release, then:
+Download `tui-ping_0.2.3_amd64.deb` from the latest release, then:
 
-    sudo apt install ./tui-ping_0.2.2_amd64.deb
+    sudo apt install ./tui-ping_0.2.3_amd64.deb
 
 ### Fedora, RHEL, Rocky Linux
 
-Download `tui-ping-0.2.2-1.x86_64.rpm`, then:
+Download `tui-ping-0.2.3-1.x86_64.rpm`, then:
 
-    sudo dnf install ./tui-ping-0.2.2-1.x86_64.rpm
+    sudo dnf install ./tui-ping-0.2.3-1.x86_64.rpm
 
 ### Slackware
 
-Download `tui-ping-0.2.2-amd64-1.tgz`, then:
+Download `tui-ping-0.2.3-amd64-1.tgz`, then:
 
-    sudo installpkg tui-ping-0.2.2-amd64-1.tgz
+    sudo installpkg tui-ping-0.2.3-amd64-1.tgz
 
 ### Any Linux (tarball)
 
-    tar xzf tui-ping-0.2.2-amd64.tar.gz
+    tar xzf tui-ping-0.2.3-amd64.tar.gz
     sudo install -Dm755 usr/bin/tui_ping /usr/local/bin/tui_ping
 
 ### Nix and NixOS (Linux and macOS)
@@ -85,10 +87,10 @@ does exactly that and swaps `gping` for `tui-ping`.
 
 ### macOS
 
-Prebuilt Apple Silicon tarballs are attached to releases as `tui-ping-0.2.2-darwin-arm64.tar.gz`
+Prebuilt Apple Silicon tarballs are attached to releases as `tui-ping-0.2.3-darwin-arm64.tar.gz`
 (the binary links only libSystem):
 
-    tar xzf tui-ping-0.2.2-darwin-arm64.tar.gz bin/tui_ping
+    tar xzf tui-ping-0.2.3-darwin-arm64.tar.gz bin/tui_ping
     sudo mkdir -p /usr/local/bin
     sudo install -m 755 bin/tui_ping /usr/local/bin/tui_ping
 
@@ -162,7 +164,18 @@ The snapshot tests compare `tests/snapshots/tui-ping/ping_fixture.txt` (UTF-8 pl
 with fixed y bounds, and `ping_fixture_interval.txt` and `ping_fixture_interval.svg` for a 10 second
 window at a 0.5 second interval, against the golden files. Regenerate them with
 `UPDATE_SNAPSHOTS=1 alr test`; a mismatch prints a line diff and fails the suite. Design notes and
-the gping parity tracker live in `docs/`.
+the gping parity tracker live in `docs/`. `just bbt` builds `bin/tui_ping` and runs the black box
+scenarios in `docs/cli-tests.md`; install bbt with `alr install bbt` and put `~/.alire/bin` on
+`PATH`, or build it from source.
+
+The pure core (`Ping_Parse_Core` and `Ping_Stats`) is SPARK with contracts. `prove.gpr` is the
+standalone proof project and `.github/workflows/prove.yml` runs
+`gnatprove -P prove.gpr --level=2 -j8 --timeout=5` in CI; `just prove` runs the same command on
+x86_64 Linux or plex. The public `Ping_Parse.Parse_Line` function keeps its out-parameter API and
+forwards to the proved `Ping_Parse_Core.Parse_Line_Core`, which carries the same contract. Proof
+status (2027-01-01): 205 checks all proved (116 run-time checks, 40 assertions, 19 functional
+contracts, 11 initialization checks, 19 termination checks), 0 unproved, 0 justified, no
+`pragma Assume`.
 
 ## Requirements
 

@@ -1,5 +1,7 @@
 package body Ping_Stats is
 
+   pragma SPARK_Mode (On);
+
    procedure Add (S : in out Stats; X : Ping_Parse.Sample) is
       Received_Now : Natural;
    begin
@@ -65,14 +67,25 @@ package body Ping_Stats is
       Have_Prev : Boolean := False;
       Sum       : Float := 0.0;
       Pairs     : Natural := 0;
+      Sum_Bound : constant := 1000.0 * Max_Sample_Ms;
    begin
       for I in 1 .. H.Count loop
+         pragma Loop_Invariant (Pairs <= I - 1 and then Pairs <= H.Count);
+         pragma Loop_Invariant
+           (not Have_Prev
+            or else Prev in -Max_Sample_Ms .. Max_Sample_Ms);
+         pragma Loop_Invariant (Sum in 0.0 .. Sum_Bound);
          declare
             S : constant Ping_Parse.Sample := Element (H, I);
          begin
             if not S.Lost then
                if Have_Prev then
                   Sum := Sum + abs (S.Time_Ms - Prev);
+                  --  Float proof bound: at most 199 pairs of 2 * Max_Sample_Ms
+                  --  stay far below Sum_Bound, so this guard never fires.
+                  if Sum > Sum_Bound then
+                     Sum := Sum_Bound;
+                  end if;
                   Pairs := Pairs + 1;
                end if;
                Prev := S.Time_Ms;
@@ -90,6 +103,7 @@ package body Ping_Stats is
       N : Natural := 0;
    begin
       for I in 1 .. H.Count loop
+         pragma Loop_Invariant (N <= I - 1);
          if not Element (H, I).Lost then
             N := N + 1;
          end if;
@@ -99,16 +113,18 @@ package body Ping_Stats is
       end if;
 
       declare
-         Values : array (1 .. N) of Float;
+         Values : array (1 .. Max_Window) of Float := [others => 0.0];
+         --  ceil (0.95 * N) = ceil (19 * N / 20) for N in 1 .. Max_Window.
          Rank   : constant Positive :=
            Positive (Natural'Max
              (1,
               Natural'Min
-                (N, Natural (Float'Ceiling (0.95 * Float (N))))));
+                 (N, (19 * N + 19) / 20)));
          Tmp    : Float;
          J      : Natural := 0;
       begin
          for I in 1 .. H.Count loop
+            pragma Loop_Invariant (J <= I - 1);
             declare
                S : constant Ping_Parse.Sample := Element (H, I);
             begin
@@ -124,6 +140,9 @@ package body Ping_Stats is
             Tmp := Values (I);
             J := I - 1;
             while J >= 1 and then Values (J) > Tmp loop
+               pragma Loop_Invariant (J <= I - 1);
+               pragma Loop_Invariant (J <= N);
+               pragma Loop_Variant (Decreases => J);
                Values (J + 1) := Values (J);
                J := J - 1;
             end loop;
