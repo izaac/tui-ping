@@ -16,12 +16,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # DeterminateSystems nix-installer-action v23 installs a flakes-enabled
       # Nix. nixpkgs (unstable) currently ships the gnat15Packages set with
       # gnatprove; if a future nixpkgs drops it, pin a flake ref such as
       # github:NixOS/nixpkgs/nixos-unstable in the nix shell command below.
-      - uses: DeterminateSystems/nix-installer-action@v23 # v23
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
       - name: Run gnatprove
         run: |
@@ -46,7 +48,7 @@ jobs:
 
       - name: Upload gnatprove log
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: gnatprove-log
           path: prove.log

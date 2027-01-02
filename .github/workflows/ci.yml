@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: izaac/tui
-          ref: v0.4.0
+          ref: 188e0e530abbb994773a363a1dd863d79b9ebebf # v0.4.0
           path: tui
           persist-credentials: false
 
@@ -42,7 +42,7 @@ jobs:
           path: tui-ping
           persist-credentials: false
 
-      - uses: alire-project/setup-alire@v6
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6
 
       - name: Markdown lint and format check
         working-directory: tui-ping
@@ -52,17 +52,29 @@ jobs:
           os=$(uname -s)
           arch=$(uname -m)
           case "$os/$arch" in
-            Linux/x86_64) target=x86_64-unknown-linux-gnu ;;
-            Linux/aarch64) target=aarch64-unknown-linux-gnu ;;
-            Darwin/arm64) target=aarch64-apple-darwin ;;
-            Darwin/x86_64) target=x86_64-apple-darwin ;;
+            Linux/x86_64)
+              target=x86_64-unknown-linux-gnu
+              sha=ca0b6e1508e57ff0dfb370ac6567e08a969a8e89354b31ab41bbf3554e68388e
+              ;;
+            Linux/aarch64)
+              target=aarch64-unknown-linux-gnu
+              sha=3da7d55102f93641d27953b262a2f8dd4a7b6b56101744d5cad55d0bf80cb9a9
+              ;;
+            Darwin/arm64)
+              target=aarch64-apple-darwin
+              sha=6ee1a1063538cc8d999634d050540ce52f9dc4b166fc667d140d5703bfd0ff92
+              ;;
+            Darwin/x86_64)
+              target=x86_64-apple-darwin
+              sha=56e8dadf905bc879b30fc38e6efe728409d7bb26b6170622dd9ffb75d0b5e202
+              ;;
             *) echo "unsupported $os/$arch" >&2; exit 1 ;;
           esac
           name="rumdl-v${version}-${target}.tar.gz"
           base="https://github.com/rvben/rumdl/releases/download/v${version}/rumdl-v${version}-${target}"
           mkdir -p "$RUNNER_TEMP/bin"
           curl -fsSL "$base.tar.gz" -o "$RUNNER_TEMP/$name"
-          curl -fsSL "$base.tar.gz.sha256" -o "$RUNNER_TEMP/$name.sha256"
+          printf '%s  %s\n' "$sha" "$name" > "$RUNNER_TEMP/$name.sha256"
           (cd "$RUNNER_TEMP" && shasum -a 256 -c "$name.sha256")
           tar xzf "$RUNNER_TEMP/$name" -C "$RUNNER_TEMP/bin" rumdl
           "$RUNNER_TEMP/bin/rumdl" check .

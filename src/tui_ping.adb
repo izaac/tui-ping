@@ -176,10 +176,12 @@ begin
         (Process, Ping_Capture.Output_Filter'Access, GNAT.Expect.Output);
 
       declare
-         Backend : constant Tui.Backends.Backend_Access :=
-           new Tui.Backends.ANSI.ANSI_Backend;
+         --  Caller-owned stack backend: Terminal only keeps an access value
+         --  to it and both live through this block, so there is no heap
+         --  allocation to leak on exit.
+         Backend : aliased Tui.Backends.ANSI.ANSI_Backend;
          Term    : Tui.Terminal.Terminal :=
-           Tui.Terminal.Create (Backend);
+           Tui.Terminal.Create (Backend'Unchecked_Access);
          Key     : Character;
       begin
          loop

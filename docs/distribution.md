@@ -1,12 +1,13 @@
 # Distribution pipeline for tui-ping
 
 Status (2026-12-31): the packaging script, pty smoke, package-install CI, APT repo script, AppImage
-packaging and draft release/apt workflows are in place. Verified on Linux (plex): deb, rpm,
-slackware tgz and tarball build, and package.sh is idempotent; rpm metadata carries License MIT and
-Group net; apt-repo.sh builds a GPG-signed repo verified with gpg. The AppImage is built and
-smoke-run on ubuntu-latest in the Packages and Release workflows (`appimage-smoke` job). The Nix
-flake builds on macOS via gnat + gprbuild (nixpkgs Ada pattern, no alr in the sandbox). Still to do:
-a real tag release, first gh-pages deploy (needs APT_GPG_KEY secret), and arm64 builds.
+packaging and draft release/apt workflows are in place. Linux packages are built in an Ubuntu 20.04
+container (glibc 2.31 floor, shared with tui-du) by `packaging/build-linux-packages.sh`; the
+AppImage is smoke-run on ubuntu-latest in the Packages workflow (`appimage-smoke` job). Deb, rpm,
+slackware tgz and tarball build and package.sh is idempotent; rpm metadata carries License MIT and
+Group net; apt-repo.sh builds a GPG-signed repo verified with gpg. The Nix flake builds on macOS via
+gnat + gprbuild (nixpkgs Ada pattern, no alr in the sandbox). Still to do: a real tag release, first
+gh-pages deploy (needs APT_GPG_KEY secret), and arm64 builds.
 
 Decisions: static libgnat on Linux is the default (ldd shows only glibc); Flatpak is a non-goal (a
 TUI in its sandbox has no controlling tty).
@@ -61,10 +62,10 @@ runtime. When the tool file has the AppImage magic (`AI` at offset 8) the script
 native glibc match. Native binaries and stub scripts (no AppImage magic) are called directly with
 `--no-appstream`. `desktop-file-validate` runs when available.
 
-Pinning: the Linux build steps in `.github/workflows/packages.yml` and
-`.github/workflows/release.yml` download the tooling into `/tmp/appimage-tools`, verify sha256,
-export `APPIMAGETOOL` and `APPIMAGE_RUNTIME`, then run
-`packaging/package.sh "$version" amd64 appimage`:
+Pinning: `packaging/docker-build-packages.sh` (run in the pinned Ubuntu 20.04 container by
+`packaging/build-linux-packages.sh` and used by Packages, Release and APT) downloads the tooling
+into `/tmp/appimage-tools`, verifies sha256, exports `APPIMAGETOOL` and `APPIMAGE_RUNTIME`, then
+runs `packaging/package.sh "$version" amd64 appimage`:
 
 - appimagetool:
   `https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage`
@@ -74,16 +75,16 @@ export `APPIMAGETOOL` and `APPIMAGE_RUNTIME`, then run
   sha256 `617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46`
 
 Both URLs point at upstream "continuous" assets, so the sha256 check fails loudly if upstream
-rebuilds them; update URL, version note and hash together (and keep both workflows in sync). The
-runtime is passed through `APPIMAGE_RUNTIME` so the build does not download it again or use a moving
-runtime.
+rebuilds them; update URL, version note and hash together. The build pins the Ubuntu 20.04 image
+digest `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` in
+`packaging/build-linux-packages.sh`, downloads Alire 2.0.2 with a verified SHA-256, and installs
+`fpm` 1.18.0 at a pinned version. The runtime is passed through `APPIMAGE_RUNTIME` so the build does
+not download it again or use a moving runtime.
 
-glibc caveat: unlike tui-du, tui-ping's Linux packages and AppImage are built directly on
-`ubuntu-latest`, not inside an Ubuntu 20.04 container. The AppImage therefore has the same glibc
-baseline as the deb, rpm and tarball built by the same workflow (the ubuntu-latest runner glibc;
-Slackware 15.0's glibc 2.33 is too old, Slackware current works). If an older floor is needed later,
-move the build into the pinned Ubuntu 20.04 image digest used by tui-du
-(`ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214`).
+glibc floor: the deb, rpm, Slackware tgz, tarball and AppImage are all built inside that Ubuntu
+20.04 container (glibc 2.31), matching tui-du, so they run on Slackware 15.0 (glibc 2.33) and newer.
+The Packages and Release workflows both call `packaging/build-linux-packages.sh` on ubuntu-latest
+(docker) instead of building natively on the runner; APT uses the same script.
 
 FUSE: AppImages normally mount through FUSE. Where FUSE is unavailable (containers, some distros,
 NixOS), run `./tui-ping-<version>-x86_64.AppImage --appimage-extract-and-run <host>` or use
@@ -104,12 +105,17 @@ ping), and an extraction check for AppRun, the binary, desktop entry, man page a
   theme.
 - `packaging/smoke-pty.sh`: runs installed /usr/bin/tui_ping under script(1), strips ANSI cells,
   asserts header and braille bytes, quits on q.
-- `.github/workflows/packages.yml`: builds packages (including the AppImage), then installs and
+- `packaging/build-linux-packages.sh` + `packaging/docker-build-packages.sh`: runs the Linux build
+  and packaging in
+  `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` with Alire
+  2.0.2 (SHA-256 verified), `fpm` 1.18.0 and the pinned AppImage toolkit, chowns outputs back to the
+  runner user; used by Packages, Release and APT.
+- `.github/workflows/packages.yml`: builds packages (including the AppImage) through
+  `packaging/build-linux-packages.sh` in the pinned Ubuntu 20.04 container, then installs and
   pty-smokes them in debian:stable, ubuntu:24.04, rockylinux:9 and aclemons/slackware:current
-  containers. Slackware tracks current (its glibc runs binaries built on ubuntu-latest; Slackware
-  15.0's glibc 2.33 cannot). The Slackware job always checks `tui_ping --version` runs, then the pty
-  smoke when `ping` is present. `appimage-smoke` runs the AppImage with `--appimage-extract-and-run`
-  on ubuntu-latest (no FUSE, no live ping).
+  containers. The Slackware job always checks `tui_ping --version` runs, then the pty smoke when
+  `ping` is present. `appimage-smoke` runs the AppImage with `--appimage-extract-and-run` on
+  ubuntu-latest (no FUSE, no live ping).
 - `packaging/apt-repo.sh` + `.github/workflows/apt.yml`: signed static APT repo (dpkg-scanpackages +
   apt-ftparchive + gpg clearsign), published to gh-pages on tags. Needs repo secret APT_GPG_KEY
   (armored private key), optional APT_GPG_KEY_ID; enable Pages for gh-pages.
@@ -145,4 +151,5 @@ input/overlay (replacing gping). Later submit to nixpkgs once stable.
 
 - Packages contain only the binary, docs, and license; no build artifacts.
 - Publish checksums with every asset. Do not run untrusted PR artifacts.
-- Version comes from one source: alire.toml; workflows read it.
+- Version comes from one source: alire.toml; workflows and packaging scripts read it, and tests read
+  the generated crate config. README, man page and parity docs are updated on release.

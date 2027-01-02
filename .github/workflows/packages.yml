@@ -16,53 +16,20 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           path: tui-ping
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           repository: izaac/tui
-          ref: v0.4.0
+          ref: 188e0e530abbb994773a363a1dd863d79b9ebebf # v0.4.0
           path: tui
-      - uses: alire-project/setup-alire@v6
-      - name: Build release binary
+      # Ubuntu 20.04 (glibc 2.31) keeps the binary runnable on Slackware
+      # 15.0 (glibc 2.33) and newer; matches tui-du's packaging floor.
+      - name: Build release binary and Linux packages
         working-directory: tui-ping
-        run: alr build --release
-      - name: Verify runtime linkage (libgnat must be static)
-        working-directory: tui-ping
-        run: |
-          if ldd bin/tui_ping | grep -q libgnat; then
-            echo "libgnat is dynamically linked" >&2
-            exit 1
-          fi
-      - name: Install packaging tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y dpkg-dev rpm ruby ruby-dev build-essential
-          sudo gem install fpm --no-document
-      - name: Build packages
-        working-directory: tui-ping
-        run: |
-          chmod +x packaging/package.sh
-          version=$(sed -n 's/^version = "\([0-9.]*\)".*/\1/p' alire.toml)
-          for fmt in deb rpm slackware tarball; do
-            packaging/package.sh "$version" amd64 "$fmt"
-          done
-          # Pinned AppImageKit tooling; the sha256 check fails if the
-          # "continuous" assets are rebuilt upstream.
-          mkdir -p /tmp/appimage-tools
-          curl -fsSL -o /tmp/appimage-tools/appimagetool-x86_64.AppImage \
-            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
-          curl -fsSL -o /tmp/appimage-tools/runtime-x86_64 \
-            https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
-          printf '%s  %s\n' \
-            e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03 appimagetool-x86_64.AppImage \
-            617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46 runtime-x86_64 \
-            > /tmp/appimage-tools/SHA256SUMS
-          (cd /tmp/appimage-tools && sha256sum -c SHA256SUMS)
-          chmod +x /tmp/appimage-tools/appimagetool-x86_64.AppImage
-          export APPIMAGETOOL=/tmp/appimage-tools/appimagetool-x86_64.AppImage
-          export APPIMAGE_RUNTIME=/tmp/appimage-tools/runtime-x86_64
-          packaging/package.sh "$version" amd64 appimage
-      - uses: actions/upload-artifact@v7
+        run: sh packaging/build-linux-packages.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: packages
           path: |
@@ -72,7 +39,7 @@ jobs:
             tui-ping/*.tar.gz
             tui-ping/*.AppImage
       - name: Upload smoke script
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smoke
           path: tui-ping/packaging/smoke-pty.sh
@@ -88,11 +55,11 @@ jobs:
     container:
       image: ${{ matrix.image }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: packages
           path: pkg
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: smoke
           path: smoke
@@ -110,11 +77,11 @@ jobs:
     container:
       image: rockylinux/rockylinux:9
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: packages
           path: pkg
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: smoke
           path: smoke
@@ -128,15 +95,15 @@ jobs:
     timeout-minutes: 15
     runs-on: ubuntu-latest
     container:
-      # Track Slackware current: its glibc runs binaries built on
-      # ubuntu-latest (Slackware 15.0 glibc 2.33 cannot).
+      # Track Slackware current; the packages are built in Ubuntu 20.04
+      # (glibc 2.31) and run on Slackware 15.0 and current.
       image: aclemons/slackware:current
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: packages
           path: pkg
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: smoke
           path: smoke
@@ -160,7 +127,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: packages
           path: pkg

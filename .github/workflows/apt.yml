@@ -10,30 +10,31 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   publish-apt:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Pushes the signed APT repo to gh-pages with github.token;
+    # workflow_dispatch only, no pull_request trigger.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           path: tui-ping
       # The app pins the library via ../tui.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          persist-credentials: false
           repository: izaac/tui
-          ref: v0.4.0
+          ref: 188e0e530abbb994773a363a1dd863d79b9ebebf # v0.4.0
           path: tui
-      - uses: alire-project/setup-alire@v6
-      - name: Build and package deb
+      - name: Build release binary and Linux packages
         working-directory: tui-ping
-        run: |
-          alr build --release
-          chmod +x packaging/package.sh packaging/apt-repo.sh
-          version=$(sed -n 's/^version = "\(.*\)-.*"/\1/p' alire.toml)
-          packaging/package.sh "$version" amd64 deb
+        run: sh packaging/build-linux-packages.sh
       - name: Import signing key
         env:
           APT_GPG_KEY: ${{ secrets.APT_GPG_KEY }}

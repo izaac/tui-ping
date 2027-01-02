@@ -1,6 +1,7 @@
 with Ada.Strings.Unbounded;
 with AUnit.Assertions;
 with Ping_CLI;
+with Tui_Ping_Config;
 
 package body Test_Cli is
    use AUnit.Assertions;
@@ -445,8 +446,9 @@ package body Test_Cli is
          return False;
       end Contains;
    begin
-      Assert (Same (Version, "0.2.3"), "version matches alire.toml");
-      Assert (Version_Text = "tui-ping 0.2.3", "version banner");
+      Assert (Same (Version, Tui_Ping_Config.Crate_Version),
+              "version matches alire.toml");
+      Assert (Version_Text = "tui-ping " & Version, "version banner");
       Assert (Contains (Help, "Usage: tui-ping [OPTIONS] [HOST]"),
               "help shows usage line");
       Assert (Contains (Help, "-h, --help"), "help lists --help");
