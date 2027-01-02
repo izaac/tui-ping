@@ -1,0 +1,1 @@
+../../tui-support/tools/md_check.sh

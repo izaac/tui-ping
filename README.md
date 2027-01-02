@@ -76,11 +76,11 @@ Download `tui-ping-0.2.3-amd64-1.tgz`, then:
 
 Run it straight from the flake:
 
-    nix run github:izaac/tui-ping -- 1.1.1.1
+    nix run github:izaac/tui-ping/v0.2.3 -- 1.1.1.1
 
 Install it into your profile:
 
-    nix profile install github:izaac/tui-ping
+    nix profile install github:izaac/tui-ping/v0.2.3
 
 Or add the flake as an input and use its package. The nixos-config setup in this dotfiles collection
 does exactly that and swaps `gping` for `tui-ping`.
@@ -94,8 +94,8 @@ Prebuilt Apple Silicon tarballs are attached to releases as `tui-ping-0.2.3-darw
     sudo mkdir -p /usr/local/bin
     sudo install -m 755 bin/tui_ping /usr/local/bin/tui_ping
 
-With Nix, `nix run github:izaac/tui-ping` works too. Without either, build from source with Alire
-(below).
+With Nix, `nix run github:izaac/tui-ping/v0.2.3` works too. Without either, build from source with
+Alire (below).
 
 ### APT repository
 
@@ -105,13 +105,13 @@ A signed APT repository workflow (`apt.yml`, dispatch-only) publishes to GitHub 
 ### From source
 
 You need Alire with a GNAT Ada 2022 toolchain and sibling checkouts of the `tui` library (the pin
-points at `../tui`) and `tui-support` at signed tag `v0.1.1`
-(`38cf060b48e501497f4b889c5f3d83d329574e34`) for the symlinked tools and gates:
+points at `../tui`) and `tui-support` at signed tag `v0.1.2`
+(`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`) for the symlinked tools and gates:
 
     git clone https://github.com/izaac/tui-ping
-    git clone https://github.com/izaac/tui
+    git clone --branch v0.4.0 https://github.com/izaac/tui
     git clone https://github.com/izaac/tui-support
-    git -C tui-support checkout v0.1.1
+    git -C tui-support checkout v0.1.2
     cd tui-ping
     alr build
     alr run -- example.com
@@ -151,7 +151,8 @@ The nixos-config setup in this collection already replaces `gping` with `tui-pin
 Python tooling and pty bridge helpers are checked by `just py-check` (ruff, format, mypy strict,
 bandit and Hypothesis property tests) using pinned nixpkgs tools; shared tools, the test-only pty
 bridge/capture filter, fuzz support and packaging scripts come from the sibling `../tui-support`
-checkout pinned at signed tag `v0.1.1` (S3a shared files need the next signed tag `v0.1.1`).
+checkout pinned at signed tag `v0.1.2` (`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`). S3a shared
+files shipped in `v0.1.1`; the S3b shared tools and composite actions shipped in `v0.1.2`.
 
     alr build
     alr test
@@ -187,12 +188,13 @@ contracts, 11 initialization checks, 19 termination checks), 0 unproved, 0 justi
 `pragma Assume`.
 
 The test-only C pty bridge is covered by the C shim security audit gate: `just c-audit` runs the
-shared `tools/c_audit.sh` symlink from `../tui-support` (pinned at signed tag `v0.1.1`,
-`38cf060b48e501497f4b889c5f3d83d329574e34`) with strict C11 compile, clang analyzer and clang-tidy,
+shared `tools/c_audit.sh` symlink from `../tui-support` (pinned at signed tag `v0.1.2`,
+`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`) with strict C11 compile, clang analyzer and clang-tidy,
 cppcheck, flawfinder, GCC `-fanalyzer`, ASan/UBSan harnesses, Valgrind on Linux and CBMC bounded
 checks. CI runs the standalone `.github/workflows/c-audit.yml` with SHA-pinned checkouts of
-`tui-support` and `tui-ping` and apt-installed tools (not hermetic/pinned; future hygiene stage).
-See [docs/development.md](docs/development.md) for scope, tool versions, findings and limitations.
+`tui-support` and `tui-ping` through the shared `c-audit` composite action; apt-installed tool
+versions are distro-managed (documented as a remaining limit). See
+[docs/development.md](docs/development.md) for scope and the canonical support audit notes.
 
 ### Fuzzing
 

@@ -1,0 +1,1 @@
+../../tui-support/tools/nix_pinned.sh

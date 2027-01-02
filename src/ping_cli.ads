@@ -1,11 +1,12 @@
 --  Ping_CLI: pure command-line parser and help/version text for tui-ping.
---  No IO, no dependencies beyond the standard library, so it can be tested
---  headless. Arguments are processed strictly left to right: the first
---  -h/--help, -v/-V/--version wins over any other argument, and the first
---  bad argument (unknown option, empty target, extra positional) stops the
---  scan with Bad_Args.
+--  No IO; it depends only on the standard library and the generated
+--  configuration package, so it can be tested headless. Arguments are
+--  processed strictly left to right: the first -h/--help, -v/-V/--version
+--  wins over any other argument, and the first bad argument (unknown option,
+--  empty target, extra positional) stops the scan with Bad_Args.
 
 with Ada.Strings.Unbounded;
+with Tui_Ping_Config;
 
 package Ping_CLI is
 
@@ -30,7 +31,8 @@ package Ping_CLI is
    type String_List is
      array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
 
-   Version : constant String := "0.2.3";
+   --  Release version comes from the generated Alire config package.
+   Version : constant String := Tui_Ping_Config.Crate_Version;
 
    --  Parses command-line arguments, excluding the program name. The
    --  result Target is empty for Run when no positional argument was

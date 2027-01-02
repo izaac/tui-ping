@@ -16,15 +16,15 @@ jobs:
 
     steps:
       # Shared Python tools and py_check.sh are symlinked into
-      # ../../tui-support/tools. Pin the signed v0.1.1 tag by commit SHA and
+      # ../../tui-support/tools. Pin the signed v0.1.2 tag by commit SHA and
       # check it out as a sibling of tui-ping.
       # Pinned nixpkgs revision supplies Python 3.14.11, ruff 0.17.6,
       # mypy 2.4.1, bandit 1.9.4 and Hypothesis 6.168.1 for all checks.
-      - name: Checkout tui-support v0.1.1
+      - name: Checkout tui-support v0.1.2
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: izaac/tui-support
-          ref: 38cf060b48e501497f4b889c5f3d83d329574e34 # v0.1.1 signed tag
+          ref: 0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d # v0.1.2 signed tag
           path: tui-support
           persist-credentials: false
 
@@ -34,10 +34,7 @@ jobs:
           path: tui-ping
           persist-credentials: false
 
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-
       - name: Run strict Python gates
-        working-directory: tui-ping
-        run: |
-          set -euo pipefail
-          sh tools/py_check.sh check
+        uses: izaac/tui-support/.github/actions/python-audit@0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d # v0.1.2 signed tag
+        with:
+          working-directory: tui-ping

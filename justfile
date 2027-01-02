@@ -18,7 +18,7 @@ test:
 
 # Prove the Ping_Parse and Ping_Stats SPARK core (x86_64-linux / plex).
 prove:
-    nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 -c gnatprove -P prove.gpr --level=2 -j8 --timeout=5
+    sh tools/nix_pinned.sh gnat15Packages.gnatprove gnat15Packages.gnat gnat15Packages.gprbuild z3 cvc5 -- gnatprove -P prove.gpr --level=2 -j8 --timeout=5
 
 # Run bbt CLI scenarios (needs bbt: alr install bbt, or build from source).
 bbt: build
@@ -61,11 +61,11 @@ c-audit:
     #!/bin/sh
     set -eu
     if [ "$(uname -s)" = Darwin ]; then
-        pkgs="nixpkgs#clang-tools nixpkgs#cppcheck nixpkgs#flawfinder nixpkgs#cbmc nixpkgs#gcc nixpkgs#python3"
+        pkgs="clang-tools cppcheck flawfinder cbmc gcc python3"
     else
-        pkgs="nixpkgs#clang nixpkgs#clang-tools nixpkgs#cppcheck nixpkgs#flawfinder nixpkgs#cbmc nixpkgs#gcc nixpkgs#valgrind nixpkgs#frama-c nixpkgs#python3"
+        pkgs="clang clang-tools cppcheck flawfinder cbmc gcc valgrind frama-c python3"
     fi
-    nix shell $pkgs -c sh tools/c_audit.sh
+    exec sh tools/nix_pinned.sh $pkgs -- sh tools/c_audit.sh
 
 # Run strict Python gates: ruff, ruff format, mypy, bandit, tests and Hypothesis properties.
 py-check:
@@ -79,13 +79,13 @@ py-fmt:
 py-test:
     sh tools/py_check.sh test
 
-# Lint and format-check Markdown (rumdl + prettier, same as nixos-config).
+# Lint and format-check Markdown (shared pinned script).
 lint-md:
-    nix shell nixpkgs#prettier nixpkgs#rumdl -c sh -c 'prettier --check "**/*.md" && rumdl check .'
+    sh tools/md_check.sh check
 
 # Auto-fix Markdown formatting and lint issues.
 fmt-md:
-    nix shell nixpkgs#prettier nixpkgs#rumdl -c sh -c 'prettier --write "**/*.md" && rumdl check -f .'
+    sh tools/md_check.sh format
 
 # Remove build artifacts.
 clean:

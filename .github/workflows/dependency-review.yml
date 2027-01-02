@@ -1,5 +1,7 @@
 name: Dependency Review
 
+# Requires the repository Dependency Graph to be enabled in GitHub settings
+# (external repository setting; enabled by default for public repositories).
 on:
   pull_request:
 

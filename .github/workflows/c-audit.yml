@@ -16,12 +16,12 @@ jobs:
 
     steps:
       # tools/c_audit.sh is a symlink into ../tui-support/tools; check out the
-      # signed v0.1.1 tag (by commit SHA) as a sibling of tui-ping.
-      - name: Checkout tui-support v0.1.1
+      # signed v0.1.2 tag (by commit SHA) as a sibling of tui-ping.
+      - name: Checkout tui-support v0.1.2
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: izaac/tui-support
-          ref: 38cf060b48e501497f4b889c5f3d83d329574e34 # v0.1.1 signed tag
+          ref: 0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d # v0.1.2 signed tag
           path: tui-support
           persist-credentials: false
 
@@ -31,15 +31,7 @@ jobs:
           path: tui-ping
           persist-credentials: false
 
-      - name: Install C audit tools
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            clang clang-tidy cppcheck flawfinder gcc cbmc valgrind python3
-
       - name: Run C audit
-        working-directory: tui-ping
-        run: |
-          set -euo pipefail
-          C_AUDIT_REQUIRE_ALL=1 sh tools/c_audit.sh
+        uses: izaac/tui-support/.github/actions/c-audit@0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d # v0.1.2 signed tag
+        with:
+          working-directory: tui-ping

@@ -1,32 +1,31 @@
-# TUI capture and screen comparison tools
+# tui-ping local tools
 
-Small dependency-free Python tools used to compare terminal UIs visually (gping vs tui-ping,
-before/after layout changes, regression evidence).
+Shared tooling and full usage notes (`pty_capture.py`, `ansi_screen.py`, `gen_docs.sh`,
+`py_check.sh`, `c_audit.sh`, `md_check.sh`, `nix_pinned.sh`, `pins.sh` and the shared Python tests)
+live in the sibling `tui-support` repository and are canonical in
+[`tui-support/tools/README.md`](https://github.com/izaac/tui-support/blob/v0.1.2/tools/README.md)
+and
+[`tui-support/docs/development.md`](https://github.com/izaac/tui-support/blob/v0.1.2/docs/development.md).
+This repository keeps relative symlinks under `tools/` into `../../tui-support/tools/`; local
+development requires the sibling checkout at `../tui-support`, and CI checks out the pinned support
+commit as a sibling directory. The current pin is signed tag `v0.1.2`
+(`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`); S3a assets shipped in `v0.1.1` and S3b shared tools
+and composite actions shipped in signed `v0.1.2`.
 
-Shared tooling lives in the sibling `tui-support` repository pinned at signed tag `v0.1.1`
-(`38cf060b48e501497f4b889c5f3d83d329574e34`). `ansi_screen.py`, `pty_capture.py`,
-`apply_gnatdoc_theme.py`, `fix_gnatdoc_links.py`, `gen_docs.sh`, `py_check.sh`, `c_audit.sh` and the
-shared tests are relative symlinks into `../../tui-support/tools/` (see
-`../tui-support/tools/README.md`). Running them from this repository requires the sibling
-`tui-support` checkout at `../tui-support`; CI checks out the pinned commit SHA as a sibling
-directory. `tools/README.md` is specific to tui-ping.
+tui-ping-specific pieces and deltas:
 
-- `pty_capture.py`: runs a command on a fresh pty with a fixed window size and records the raw ANSI
-  stream. Interactive commands are stopped after `--seconds` with `q` and Ctrl-C; one-shot commands
-  exit on their own and the capture finishes immediately. With `--stats` it also prints
-  `capture_bytes`, `elapsed_ms`, the child peak RSS as `maxrss_bytes` (Linux: sampled from the
-  child's `/proc/<pid>/status` VmHWM because `ru_maxrss` includes the Python parent; macOS:
-  `ru_maxrss` bytes) and `exit_status`.
-- `ansi_screen.py`: replays a raw capture (CUP/CHA/VPA, relative moves, ED/EL, ICH/DCH, save/restore
-  cursor, SGR ignored) into the final text grid. Braille glyphs are single cells; colors are not
-  shown.
-- `py_check.sh`: shared strict Python gate (`just py-check`); the app keeps its `tests/c/` pty
-  bridge tests and `pyproject.toml` overrides.
-- `test_ansi_screen.py`: deterministic parser checks, run in CI.
+- `tests/c/test_pty_bridge.py` and `tests/c/formal/cbmc_pty_bridge.c`: pty bridge Python and CBMC
+  tests run through the shared `c_audit.sh` gate.
+- `pyproject.toml`: strict Python config with app overrides; `tests/` and the app's `tests/c/`
+  scripts extend the shared gate.
+- `docs/gping-visual-parity.md`: command-by-command visual comparison notes and reference captures
+  in `docs/visual-parity/`.
 
 ## Compare gping and tui-ping
 
-From the tui-ping repo root (gping is `nix shell nixpkgs#gping -c gping` if not installed):
+From the tui-ping repo root (gping is
+`nix shell github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#gping -c gping` if not
+installed):
 
     python3 tools/pty_capture.py --cols 120 --rows 30 --seconds 12 \
       --out /tmp/gping.raw -- gping 1.1.1.1
@@ -40,9 +39,5 @@ From the tui-ping repo root (gping is `nix shell nixpkgs#gping -c gping` if not 
 
     diff -u /tmp/gping.txt /tmp/tuiping.txt
 
-Reference captures from this procedure are in `docs/visual-parity/` and the change list is
-`docs/gping-visual-parity.md`. For color-accurate snapshots of tui-ping views use `Tui.Testing` SVG
-goldens (`alr test` / `UPDATE_SNAPSHOTS=1`) instead.
-
-Run `just py-check` from the repository root for the full strict gate (ruff, format check, mypy,
-bandit, tests and property tests); `just py-fmt` formats with ruff.
+For color-accurate snapshots of tui-ping views use `Tui.Testing` SVG goldens (`alr test` /
+`UPDATE_SNAPSHOTS=1`). Run `just py-check` for the strict Python gate.

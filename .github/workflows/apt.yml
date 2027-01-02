@@ -1,12 +1,10 @@
 name: APT Repo
 
-# Draft: publishes a signed static APT repo to the gh-pages branch on tags.
-# Needs repository secrets APT_GPG_KEY (ASCII-armored private key) and
-# optional APT_GPG_KEY_ID (defaults to the only secret key); enable GitHub
-# Pages for the gh-pages branch once.
+# Dispatch-only: publishes a signed static APT repo to the gh-pages branch
+# when run manually. Needs repository secrets APT_GPG_KEY (ASCII-armored
+# private key) and optional APT_GPG_KEY_ID (defaults to the only secret key);
+# enable GitHub Pages for the gh-pages branch once.
 on:
-  # Tags are enabled once the APT_GPG_KEY repository secret and gh-pages
-  # (Pages) exist; until then publish manually via workflow_dispatch.
   workflow_dispatch:
 
 permissions:
@@ -33,12 +31,12 @@ jobs:
           ref: 188e0e530abbb994773a363a1dd863d79b9ebebf # v0.4.0
           path: tui
       # Shared packaging scripts and pins live in the sibling tui-support
-      # checkout; pin the signed v0.1.1 tag by commit SHA.
-      - name: Checkout tui-support v0.1.1
+      # checkout; pin the signed v0.1.2 tag by commit SHA.
+      - name: Checkout tui-support v0.1.2
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: izaac/tui-support
-          ref: 38cf060b48e501497f4b889c5f3d83d329574e34 # v0.1.1 signed tag
+          ref: 0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d # v0.1.2 signed tag
           path: tui-support
           persist-credentials: false
       - name: Build release binary and Linux packages

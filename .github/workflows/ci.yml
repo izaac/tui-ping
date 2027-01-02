@@ -27,12 +27,12 @@ jobs:
           persist-credentials: false
 
       # Shared tools are symlinked into ../../tui-support/tools; pinned by the
-      # signed v0.1.1 tag resolved to its commit SHA.
-      - name: Checkout tui-support v0.1.1
+      # signed v0.1.2 tag resolved to its commit SHA.
+      - name: Checkout tui-support v0.1.2
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: izaac/tui-support
-          ref: 38cf060b48e501497f4b889c5f3d83d329574e34 # v0.1.1 signed tag
+          ref: 0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d # v0.1.2 signed tag
           path: tui-support
           persist-credentials: false
 
@@ -45,40 +45,9 @@ jobs:
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6
 
       - name: Markdown lint and format check
-        working-directory: tui-ping
-        run: |
-          set -euo pipefail
-          version=0.4.4
-          os=$(uname -s)
-          arch=$(uname -m)
-          case "$os/$arch" in
-            Linux/x86_64)
-              target=x86_64-unknown-linux-gnu
-              sha=ca0b6e1508e57ff0dfb370ac6567e08a969a8e89354b31ab41bbf3554e68388e
-              ;;
-            Linux/aarch64)
-              target=aarch64-unknown-linux-gnu
-              sha=3da7d55102f93641d27953b262a2f8dd4a7b6b56101744d5cad55d0bf80cb9a9
-              ;;
-            Darwin/arm64)
-              target=aarch64-apple-darwin
-              sha=6ee1a1063538cc8d999634d050540ce52f9dc4b166fc667d140d5703bfd0ff92
-              ;;
-            Darwin/x86_64)
-              target=x86_64-apple-darwin
-              sha=56e8dadf905bc879b30fc38e6efe728409d7bb26b6170622dd9ffb75d0b5e202
-              ;;
-            *) echo "unsupported $os/$arch" >&2; exit 1 ;;
-          esac
-          name="rumdl-v${version}-${target}.tar.gz"
-          base="https://github.com/rvben/rumdl/releases/download/v${version}/rumdl-v${version}-${target}"
-          mkdir -p "$RUNNER_TEMP/bin"
-          curl -fsSL "$base.tar.gz" -o "$RUNNER_TEMP/$name"
-          printf '%s  %s\n' "$sha" "$name" > "$RUNNER_TEMP/$name.sha256"
-          (cd "$RUNNER_TEMP" && shasum -a 256 -c "$name.sha256")
-          tar xzf "$RUNNER_TEMP/$name" -C "$RUNNER_TEMP/bin" rumdl
-          "$RUNNER_TEMP/bin/rumdl" check .
-          npx --yes prettier@3.9.10 --check "**/*.md"
+        uses: izaac/tui-support/.github/actions/markdown-lint@0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d # v0.1.2 signed tag
+        with:
+          working-directory: tui-ping
 
       - name: Build
         working-directory: tui-ping

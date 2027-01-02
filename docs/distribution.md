@@ -1,13 +1,15 @@
 # Distribution pipeline for tui-ping
 
-Status (2026-12-31): the packaging script, pty smoke, package-install CI, APT repo script, AppImage
-packaging and draft release/apt workflows are in place. Linux packages are built in an Ubuntu 20.04
-container (glibc 2.31 floor, shared with tui-du) by `packaging/build-linux-packages.sh`; the
-AppImage is smoke-run on ubuntu-latest in the Packages workflow (`appimage-smoke` job). Deb, rpm,
-slackware tgz and tarball build and package.sh is idempotent; rpm metadata carries License MIT and
-Group net; apt-repo.sh builds a GPG-signed repo verified with gpg. The Nix flake builds on macOS via
-gnat + gprbuild (nixpkgs Ada pattern, no alr in the sandbox). Still to do: a real tag release, first
-gh-pages deploy (needs APT_GPG_KEY secret), and arm64 builds.
+Status (2026-12-31, current release 0.2.3): the packaging script, pty smoke, package-install CI, APT
+repo script, AppImage packaging, and release/APT workflows are in place. Linux packages are built in
+an Ubuntu 20.04 container (glibc 2.31 floor, shared with tui-du) by
+`packaging/build-linux-packages.sh`; the AppImage is smoke-run on ubuntu-latest in the Packages
+workflow (`appimage-smoke` job). Deb, rpm, Slackware tgz, tarball and AppImage packages plus the
+macOS tarball are attached to releases with `SHA256SUMS`; `package.sh` is idempotent, rpm metadata
+carries License MIT and Group net, and `apt-repo.sh` builds a GPG-signed repo verified with gpg. The
+Nix flake builds on macOS via gnat + gprbuild (nixpkgs Ada pattern, no alr in the sandbox). The APT
+workflow is `workflow_dispatch` only; still to do are the first gh-pages deploy (needs the
+`APT_GPG_KEY` secret and Pages enabled) and arm64 builds.
 
 Decisions: static libgnat on Linux is the default (ldd shows only glibc); Flatpak is a non-goal (a
 TUI in its sandbox has no controlling tty).
@@ -62,29 +64,19 @@ runtime. When the tool file has the AppImage magic (`AI` at offset 8) the script
 native glibc match. Native binaries and stub scripts (no AppImage magic) are called directly with
 `--no-appstream`. `desktop-file-validate` runs when available.
 
-Pinning: the packaging scripts are thin wrappers around the shared implementation in the sibling
-`../tui-support/packaging/` checkout; app-specific names, aliases, docs, desktop/slack text and
-smoke checks live in `packaging/app.conf`. The shared `docker-build-packages.sh` (run in the pinned
-Ubuntu 20.04 container by the shared `build-linux-packages.sh`, which mounts the sibling `tui` and
-`tui-support` checkouts at `/work/`, and used by Packages, Release and APT) downloads the tooling
-into `/tmp/appimage-tools`, verifies sha256, exports `APPIMAGETOOL` and `APPIMAGE_RUNTIME`, then
-runs `packaging/package.sh "$version" amd64 appimage`. All pins live once in
-`../tui-support/packaging/pins.sh`:
-
-- Ubuntu 20.04 base image:
-  `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214`
-- Alire 2.0.2 with verified SHA-256; `fpm` 1.18.0
-- appimagetool:
-  `https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage`
-  (continuous build 370, git 11d54c9), sha256
-  `e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03`
-- runtime: `https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64`,
-  sha256 `617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46`
-
-Both URLs point at upstream "continuous" assets, so the sha256 check fails loudly if upstream
-rebuilds them; update URL, version note and hash together in `tui-support/packaging/pins.sh`. The
-runtime is passed through `APPIMAGE_RUNTIME` so the build does not download it again or use a moving
-runtime.
+Pinning: packaging scripts are thin wrappers around the shared implementation in the sibling
+`../tui-support/packaging/` checkout; app-specific names, aliases, docs, desktop/slack text, icons,
+man page and smoke checks stay here (`packaging/app.conf`). Shared packaging pins (Ubuntu 20.04
+digest, Alire 2.0.2 version/SHA-256, fpm 1.18.0, AppImage tool/runtime continuous URLs and SHA-256
+digests) live once in `../tui-support/packaging/pins.sh` and are documented in
+[`tui-support/docs/development.md`](https://github.com/izaac/tui-support/blob/v0.1.2/docs/development.md#packaging-and-distribution-notes).
+The shared `docker-build-packages.sh` (run in the pinned Ubuntu 20.04 container by
+`build-linux-packages.sh`, which mounts the sibling `tui` and `tui-support` checkouts at `/work/`)
+downloads the AppImage tooling into `/tmp/appimage-tools`, verifies sha256, exports `APPIMAGETOOL`
+and `APPIMAGE_RUNTIME`, then runs `packaging/package.sh "$version" amd64 appimage`. Upstream
+continuous assets fail the sha256 check loudly if rebuilt; update URL, version note and hash
+together in `tui-support/packaging/pins.sh`. The runtime is passed through `APPIMAGE_RUNTIME` so the
+build does not download it again or use a moving runtime.
 
 glibc floor: the deb, rpm, Slackware tgz, tarball and AppImage are all built inside that Ubuntu
 20.04 container (glibc 2.31), matching tui-du, so they run on Slackware 15.0 (glibc 2.33) and newer.
@@ -122,19 +114,21 @@ ping), and an extraction check for AppRun, the binary, desktop entry, man page a
 - `.github/workflows/packages.yml`: builds packages (including the AppImage) through
   `packaging/build-linux-packages.sh` in the pinned Ubuntu 20.04 container, then installs and
   pty-smokes them in debian:stable, ubuntu:24.04, rockylinux:9 and aclemons/slackware:current
-  containers. The Slackware job always checks `tui_ping --version` runs, then the pty smoke when
-  `ping` is present. `appimage-smoke` runs the AppImage with `--appimage-extract-and-run` on
-  ubuntu-latest (no FUSE, no live ping).
+  containers pinned by OCI index digest (resolved 2027-01-01 in the workflow matrix / container
+  images). The Slackware job always checks `tui_ping --version` runs, then the pty smoke when `ping`
+  is present. `appimage-smoke` runs the AppImage with `--appimage-extract-and-run` on ubuntu-latest
+  (no FUSE, no live ping).
 - `packaging/apt-repo.sh` (thin wrapper around shared support script) + `.github/workflows/apt.yml`:
   signed static APT repo (dpkg-scanpackages + apt-ftparchive + gpg clearsign), published to gh-pages
-  on tags. Needs repo secret APT_GPG_KEY (armored private key), optional APT_GPG_KEY_ID; enable
-  Pages for gh-pages.
+  when the workflow is run manually (`workflow_dispatch` only). Needs repo secret APT_GPG_KEY
+  (armored private key), optional APT_GPG_KEY_ID; enable Pages for gh-pages.
 
 ## APT repo (free via GitHub Pages)
 
 1. Add repo secret APT_GPG_KEY (a dedicated signing key, not the YubiKey).
 
-2. Run the APT Repo workflow on a tag or manually; it pushes the repo to the gh-pages branch.
+2. Run the APT Repo workflow manually (`workflow_dispatch` only); it pushes the repo to the gh-pages
+   branch.
 
 3. Enable Pages for gh-pages (<https://izaac.github.io/tui-ping>).
 

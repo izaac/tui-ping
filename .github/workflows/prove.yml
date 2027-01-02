@@ -20,15 +20,14 @@ jobs:
           persist-credentials: false
 
       # DeterminateSystems nix-installer-action v23 installs a flakes-enabled
-      # Nix. nixpkgs (unstable) currently ships the gnat15Packages set with
-      # gnatprove; if a future nixpkgs drops it, pin a flake ref such as
-      # github:NixOS/nixpkgs/nixos-unstable in the nix shell command below.
+      # Nix. The nix shell below uses the pinned nixpkgs revision shared with
+      # tui-support (gnat15Packages ships gnatprove).
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
       - name: Run gnatprove
         run: |
           set -euo pipefail
-          nix shell nixpkgs#gnat15Packages.gnatprove nixpkgs#gnat15Packages.gnat nixpkgs#gnat15Packages.gprbuild nixpkgs#z3 nixpkgs#cvc5 -c gnatprove -P prove.gpr --level=2 -j8 --timeout=5 2>&1 | tee prove.log
+          nix shell github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#gnat15Packages.gnatprove github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#gnat15Packages.gnat github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#gnat15Packages.gprbuild github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#z3 github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#cvc5 -c gnatprove -P prove.gpr --level=2 -j8 --timeout=5 2>&1 | tee prove.log
 
       - name: Write proof summary
         if: always()
