@@ -5,11 +5,11 @@ repo script, AppImage packaging, and release/APT workflows are in place. Linux p
 an Ubuntu 20.04 container (glibc 2.31 floor, shared with tui-du) by
 `packaging/build-linux-packages.sh`; the AppImage is smoke-run on ubuntu-latest in the Packages
 workflow (`appimage-smoke` job). Deb, rpm, Slackware tgz, tarball and AppImage packages plus the
-macOS tarball are attached to releases with `SHA256SUMS`; `package.sh` is idempotent, rpm metadata
-carries License MIT and Group net, and `apt-repo.sh` builds a GPG-signed repo verified with gpg. The
-Nix flake builds on macOS via gnat + gprbuild (nixpkgs Ada pattern, no alr in the sandbox). The APT
-workflow is `workflow_dispatch` only; still to do are the first gh-pages deploy (needs the
-`APT_GPG_KEY` secret and Pages enabled) and arm64 builds.
+macOS tarball are attached to releases with `SHA256SUMS`; `package.sh` is idempotent and native (no
+Ruby/fpm), rpm metadata carries License MIT, Group net and Requires glibc, and `apt-repo.sh` builds
+a GPG-signed repo verified with gpg. The Nix flake builds on macOS via gnat + gprbuild (nixpkgs Ada
+pattern, no alr in the sandbox). The APT workflow is `workflow_dispatch` only; still to do are the
+first gh-pages deploy (needs the `APT_GPG_KEY` secret and Pages enabled) and arm64 builds.
 
 Decisions: static libgnat on Linux is the default (ldd shows only glibc); Flatpak is a non-goal (a
 TUI in its sandbox has no controlling tty).
@@ -31,8 +31,8 @@ TUI in its sandbox has no controlling tty).
 | Target            | Tool                     | Notes                                                                               |
 | ----------------- | ------------------------ | ----------------------------------------------------------------------------------- |
 | Debian/Ubuntu     | dpkg-deb                 | Package tui-ping, Version, Architecture amd64/arm64, Depends libc6. Tested on plex. |
-| RHEL/Fedora/Rocky | fpm -t rpm + rpmbuild    | Same staged tree; Requires glibc; License MIT, Group net. Tested on plex.           |
-| Slackware         | tar + install/slack-desc | No fpm target; script packs .tgz, installpkg in CI. Tested on plex.                 |
+| RHEL/Fedora/Rocky | rpmbuild (pinned Nix)    | Same staged tree; Requires glibc; License MIT, Group net. Tested on plex.           |
+| Slackware         | tar + install/slack-desc | Script packs .tgz with tar; installpkg in CI. Tested on plex.                       |
 | Tarball           | tar.gz                   | usr/ tree only. Tested on plex.                                                     |
 | AppImage          | appimagetool             | Linux x86_64 only; AppDir with AppRun, desktop entry and icons. Smoke-run in CI.    |
 | Arch (optional)   | makepkg PKGBUILD         | Easy add later.                                                                     |
@@ -67,16 +67,20 @@ native glibc match. Native binaries and stub scripts (no AppImage magic) are cal
 Pinning: packaging scripts are thin wrappers around the shared implementation in the sibling
 `../tui-support/packaging/` checkout; app-specific names, aliases, docs, desktop/slack text, icons,
 man page and smoke checks stay here (`packaging/app.conf`). Shared packaging pins (Ubuntu 20.04
-digest, Alire 2.0.2 version/SHA-256, fpm 1.18.0, AppImage tool/runtime continuous URLs and SHA-256
-digests) live once in `../tui-support/packaging/pins.sh` and are documented in
-[`tui-support/docs/development.md`](https://github.com/izaac/tui-support/blob/v0.1.2/docs/development.md#packaging-and-distribution-notes).
-The shared `docker-build-packages.sh` (run in the pinned Ubuntu 20.04 container by
-`build-linux-packages.sh`, which mounts the sibling `tui` and `tui-support` checkouts at `/work/`)
-downloads the AppImage tooling into `/tmp/appimage-tools`, verifies sha256, exports `APPIMAGETOOL`
-and `APPIMAGE_RUNTIME`, then runs `packaging/package.sh "$version" amd64 appimage`. Upstream
-continuous assets fail the sha256 check loudly if rebuilt; update URL, version note and hash
-together in `tui-support/packaging/pins.sh`. The runtime is passed through `APPIMAGE_RUNTIME` so the
-build does not download it again or use a moving runtime.
+digest, Alire 2.0.2 version/SHA-256, AppImage tool/runtime continuous URLs and SHA-256 digests) live
+once in `../tui-support/packaging/pins.sh` and are documented in
+[`tui-support/docs/development.md`](https://github.com/izaac/tui-support/blob/v0.1.3/docs/development.md#packaging-and-distribution-notes).
+Packaging is native and uses no Ruby or fpm: `dpkg-deb` builds the deb, `rpmbuild` from the pinned
+nixpkgs revision in `../tui-support/tools/pins.sh` builds the rpm, `tar` builds Slackware/tarball,
+and pinned `appimagetool` builds the AppImage. The host `build-linux-packages.sh` requires Nix and
+mounts `/nix/store` read-only plus the pinned `RPMBUILD` binary into the Ubuntu 20.04 container
+alongside the sibling `tui` and `tui-support` checkouts at `/work/`. The shared
+`docker-build-packages.sh` downloads the AppImage tooling into `/tmp/appimage-tools`, verifies
+sha256, exports `APPIMAGETOOL` and `APPIMAGE_RUNTIME`, then runs
+`packaging/package.sh "$version" amd64 appimage`. Upstream continuous assets fail the sha256 check
+loudly if rebuilt; update URL, version note and hash together in `tui-support/packaging/pins.sh`.
+The runtime is passed through `APPIMAGE_RUNTIME` so the build does not download it again or use a
+moving runtime.
 
 glibc floor: the deb, rpm, Slackware tgz, tarball and AppImage are all built inside that Ubuntu
 20.04 container (glibc 2.31), matching tui-du, so they run on Slackware 15.0 (glibc 2.33) and newer.
@@ -98,26 +102,31 @@ ping), and an extraction check for AppRun, the binary, desktop entry, man page a
 
 - `packaging/app.conf`: per-app metadata (package and binary names, section, summaries, desktop and
   slackware text, smoke command and checks) consumed by the shared support scripts.
-- `packaging/package.sh`: thin wrapper sourcing `../tui-support/packaging/package.sh`; deb, rpm,
-  slackware, tarball and appimage were verified identical to the previous local copy (idempotent
-  outputs, AppImage staging adds AppRun, desktop entry and icons).
+- `packaging/package.sh`: thin wrapper sourcing `../tui-support/packaging/package.sh`; native
+  deb/rpm/slackware/tarball/appimage packaging (idempotent outputs, rpm spec metadata and install
+  paths, AppImage staging adds AppRun, desktop entry and icons).
 - `packaging/icons/tui-ping.png`: 256x256 PNG used for the AppDir icon, `.DirIcon` and hicolor
   theme.
 - `packaging/smoke-pty.sh`: thin wrapper sourcing the shared pty smoke plumbing and app.conf hooks;
   runs installed /usr/bin/tui_ping under script(1), strips ANSI cells, asserts header and braille
   bytes, quits on q.
 - `packaging/build-linux-packages.sh` + `packaging/docker-build-packages.sh`: thin wrappers around
-  the shared support scripts that run the Linux build and packaging in the pinned Ubuntu 20.04
-  container with Alire 2.0.2 (SHA-256 verified), `fpm` 1.18.0 and the pinned AppImage toolkit,
-  mounting the sibling `tui` and `tui-support` checkouts and chowning outputs back to the runner
-  user; used by Packages, Release and APT.
+  the shared support scripts that run the Linux build and native packaging in the pinned Ubuntu
+  20.04 container with Alire 2.0.2 (SHA-256 verified), pinned nixpkgs `rpmbuild` mounted from
+  `/nix/store` and the pinned AppImage toolkit; no Ruby/fpm or distro rpm package, mounting the
+  sibling `tui` and `tui-support` checkouts and chowning outputs back to the runner user; used by
+  Packages, Release and APT.
 - `.github/workflows/packages.yml`: builds packages (including the AppImage) through
   `packaging/build-linux-packages.sh` in the pinned Ubuntu 20.04 container, then installs and
   pty-smokes them in debian:stable, ubuntu:24.04, rockylinux:9 and aclemons/slackware:current
   containers pinned by OCI index digest (resolved 2027-01-01 in the workflow matrix / container
-  images). The Slackware job always checks `tui_ping --version` runs, then the pty smoke when `ping`
-  is present. `appimage-smoke` runs the AppImage with `--appimage-extract-and-run` on ubuntu-latest
-  (no FUSE, no live ping).
+  images). Smoke jobs install only the built package (`dpkg -i` or `rpm -i`; `installpkg` on
+  Slackware) with no apt/dnf package installs and inject
+  `../tui-support/packaging/smoke-ping-stub.sh` as an executable `ping` on PATH, so the pty smoke
+  validates the installed binary, header, stats, braille graph and q exit without `iputils-ping`;
+  host pty tests keep the real ping. The Slackware job always checks `tui_ping --version` runs, then
+  runs the same stubbed pty smoke. `appimage-smoke` runs the AppImage with
+  `--appimage-extract-and-run` on ubuntu-latest (no FUSE, no live ping).
 - `packaging/apt-repo.sh` (thin wrapper around shared support script) + `.github/workflows/apt.yml`:
   signed static APT repo (dpkg-scanpackages + apt-ftparchive + gpg clearsign), published to gh-pages
   when the workflow is run manually (`workflow_dispatch` only). Needs repo secret APT_GPG_KEY
@@ -143,7 +152,9 @@ Cloudsmith free tier is a zero-ops fallback.
 ## Nix
 
 tui-ping has flake.nix (packages.default + devShell); nixos-config consumes it as a flake
-input/overlay (replacing gping). Later submit to nixpkgs once stable.
+input/overlay (replacing gping). Its `flake.lock` pins nixpkgs to
+`cdaea047fcab9e534ffff5011e32872ec500665d`, unified with `tui-du`, `tui-top` and the support
+`tools/pins.sh` revision. Later submit to nixpkgs once stable.
 
 ## Release flow
 
@@ -155,5 +166,7 @@ input/overlay (replacing gping). Later submit to nixpkgs once stable.
 
 - Packages contain only the binary, docs, and license; no build artifacts.
 - Publish checksums with every asset. Do not run untrusted PR artifacts.
+- Dependabot (`github-actions`, weekly grouped) and `dependency-review.yml` run without secrets;
+  Dependency Graph and Dependabot security updates are enabled on all five suite repositories.
 - Version comes from one source: alire.toml; workflows and packaging scripts read it, and tests read
   the generated crate config. README, man page and parity docs are updated on release.

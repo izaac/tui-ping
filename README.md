@@ -105,13 +105,13 @@ A signed APT repository workflow (`apt.yml`, dispatch-only) publishes to GitHub 
 ### From source
 
 You need Alire with a GNAT Ada 2022 toolchain and sibling checkouts of the `tui` library (the pin
-points at `../tui`) and `tui-support` at signed tag `v0.1.2`
-(`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`) for the symlinked tools and gates:
+points at `../tui`) and `tui-support` at signed tag `v0.1.3`
+(`f1471131e8109ce74d516ffb589932c2bc0b499e`) for the symlinked tools and gates:
 
     git clone https://github.com/izaac/tui-ping
     git clone --branch v0.4.0 https://github.com/izaac/tui
     git clone https://github.com/izaac/tui-support
-    git -C tui-support checkout v0.1.2
+    git -C tui-support checkout v0.1.3
     cd tui-ping
     alr build
     alr run -- example.com
@@ -151,8 +151,10 @@ The nixos-config setup in this collection already replaces `gping` with `tui-pin
 Python tooling and pty bridge helpers are checked by `just py-check` (ruff, format, mypy strict,
 bandit and Hypothesis property tests) using pinned nixpkgs tools; shared tools, the test-only pty
 bridge/capture filter, fuzz support and packaging scripts come from the sibling `../tui-support`
-checkout pinned at signed tag `v0.1.2` (`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`). S3a shared
-files shipped in `v0.1.1`; the S3b shared tools and composite actions shipped in `v0.1.2`.
+checkout pinned at signed tag `v0.1.3` (`f1471131e8109ce74d516ffb589932c2bc0b499e`). S3a shared
+files shipped in `v0.1.1`; the S3b shared tools and composite actions shipped in `v0.1.2`; S3c
+shipped in `v0.1.3` with Nix-pinned C audit tools, hermetic smoke containers with a deterministic
+ping stub, and native packaging (no Ruby/fpm).
 
     alr build
     alr test
@@ -188,12 +190,12 @@ contracts, 11 initialization checks, 19 termination checks), 0 unproved, 0 justi
 `pragma Assume`.
 
 The test-only C pty bridge is covered by the C shim security audit gate: `just c-audit` runs the
-shared `tools/c_audit.sh` symlink from `../tui-support` (pinned at signed tag `v0.1.2`,
-`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`) with strict C11 compile, clang analyzer and clang-tidy,
+shared `tools/c_audit.sh` symlink from `../tui-support` (pinned at signed tag `v0.1.3`,
+`f1471131e8109ce74d516ffb589932c2bc0b499e`) with strict C11 compile, clang analyzer and clang-tidy,
 cppcheck, flawfinder, GCC `-fanalyzer`, ASan/UBSan harnesses, Valgrind on Linux and CBMC bounded
 checks. CI runs the standalone `.github/workflows/c-audit.yml` with SHA-pinned checkouts of
-`tui-support` and `tui-ping` through the shared `c-audit` composite action; apt-installed tool
-versions are distro-managed (documented as a remaining limit). See
+`tui-support` and `tui-ping` through the shared `c-audit` composite action, which provisions all
+audit tools from the pinned nixpkgs revision via Nix (no apt packages). See
 [docs/development.md](docs/development.md) for scope and the canonical support audit notes.
 
 ### Fuzzing

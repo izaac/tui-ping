@@ -3,14 +3,15 @@
 Shared tooling and full usage notes (`pty_capture.py`, `ansi_screen.py`, `gen_docs.sh`,
 `py_check.sh`, `c_audit.sh`, `md_check.sh`, `nix_pinned.sh`, `pins.sh` and the shared Python tests)
 live in the sibling `tui-support` repository and are canonical in
-[`tui-support/tools/README.md`](https://github.com/izaac/tui-support/blob/v0.1.2/tools/README.md)
+[`tui-support/tools/README.md`](https://github.com/izaac/tui-support/blob/v0.1.3/tools/README.md)
 and
-[`tui-support/docs/development.md`](https://github.com/izaac/tui-support/blob/v0.1.2/docs/development.md).
+[`tui-support/docs/development.md`](https://github.com/izaac/tui-support/blob/v0.1.3/docs/development.md).
 This repository keeps relative symlinks under `tools/` into `../../tui-support/tools/`; local
 development requires the sibling checkout at `../tui-support`, and CI checks out the pinned support
-commit as a sibling directory. The current pin is signed tag `v0.1.2`
-(`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`); S3a assets shipped in `v0.1.1` and S3b shared tools
-and composite actions shipped in signed `v0.1.2`.
+commit as a sibling directory. The current pin is signed tag `v0.1.3`
+(`f1471131e8109ce74d516ffb589932c2bc0b499e`); S3a assets shipped in `v0.1.1`, S3b shared tools and
+composite actions shipped in signed `v0.1.2`, and S3c (Nix-pinned C audit tools, hermetic smoke
+containers, native packaging without Ruby/fpm) shipped in signed `v0.1.3`.
 
 tui-ping-specific pieces and deltas:
 

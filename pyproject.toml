@@ -1,5 +1,5 @@
 # Strict Python tooling config for Python scripts, tools and tests.
-# Shared tools in tools/ are symlinks to the sibling tui-support checkout (v0.1.2).
+# Shared tools in tools/ are symlinks to the sibling tui-support checkout (v0.1.3).
 # Run from the repository root: ruff check .; ruff format --check .; mypy .
 # Modeled on nixos-config scripts/pyproject.toml.
 

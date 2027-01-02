@@ -25,11 +25,12 @@ terminal lifecycle, and widget plan before changing how this app drives `Tui.Ter
   are the formatting and test-only subsets.
 - Shared tools: `tools/` files, test-only `tests/interactive/src/*` and
   `tests/fuzz/src/fuzz_support.*` are relative symlinks into the sibling `../tui-support` checkout
-  pinned at signed tag `v0.1.2` (`0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d`);
+  pinned at signed tag `v0.1.3` (`f1471131e8109ce74d516ffb589932c2bc0b499e`);
   `tests/fuzz/run_fuzz.sh` and `packaging/*.sh` are thin wrappers sourcing shared support scripts,
   with per-app metadata in `packaging/app.conf`. S3a shared files shipped in signed tag `v0.1.1`;
-  S3b shared tools and composite actions shipped in signed tag `v0.1.2`. Local clones need
-  `tui-support` next to `tui-ping`.
+  S3b shared tools and composite actions shipped in signed tag `v0.1.2`; S3c shipped in signed tag
+  `v0.1.3` with Nix-pinned C audit tools, hermetic smoke containers and native packaging (no
+  Ruby/fpm). Local clones need `tui-support` next to `tui-ping`.
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
 
 ## Style

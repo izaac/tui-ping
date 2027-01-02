@@ -18,11 +18,11 @@ jobs:
 
     steps:
       # tests/fuzz/run_fuzz.sh sources shared helpers from tui-support.
-      - name: Checkout tui-support v0.1.2
+      - name: Checkout tui-support v0.1.3
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: izaac/tui-support
-          ref: 0e7fe68e5d89ed3e2c2c1b0986a1f9851926c94d # v0.1.2 signed tag
+          ref: f1471131e8109ce74d516ffb589932c2bc0b499e # v0.1.3 signed tag
           path: tui-support
           persist-credentials: false
 
