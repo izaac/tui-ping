@@ -1,0 +1,1 @@
+../../tui/tools/py_check.sh

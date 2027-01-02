@@ -67,6 +67,18 @@ c-audit:
     fi
     nix shell $pkgs -c sh tools/c_audit.sh
 
+# Run strict Python gates: ruff, ruff format, mypy, bandit, tests and Hypothesis properties.
+py-check:
+    sh tools/py_check.sh check
+
+# Format Python sources with ruff.
+py-fmt:
+    sh tools/py_check.sh fmt
+
+# Run Python unit checks and Hypothesis property tests.
+py-test:
+    sh tools/py_check.sh test
+
 # Lint and format-check Markdown (rumdl + prettier, same as nixos-config).
 lint-md:
     nix shell nixpkgs#prettier nixpkgs#rumdl -c sh -c 'prettier --check "**/*.md" && rumdl check .'

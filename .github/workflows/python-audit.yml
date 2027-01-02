@@ -1,0 +1,39 @@
+name: Python Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      # Shared Python tools and py_check.sh are symlinked into ../tui/tools.
+      # Pinned nixpkgs revision supplies Python 3.14.11, ruff 0.17.6,
+      # mypy 2.4.1, bandit 1.9.4 and Hypothesis 6.168.1 for all checks.
+      - name: Checkout tui shared tools
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: izaac/tui
+          ref: dadaa4eac27bd03540fd430a008b35f7f203da2e
+          path: tui
+
+      - name: Checkout tui-ping
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: tui-ping
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: Run strict Python gates
+        working-directory: tui-ping
+        run: |
+          set -euo pipefail
+          sh tools/py_check.sh check

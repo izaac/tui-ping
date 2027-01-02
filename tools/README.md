@@ -17,6 +17,7 @@ tui-ping.
 - `ansi_screen.py`: replays a raw capture (CUP/CHA/VPA, relative moves, ED/EL, ICH/DCH, save/restore
   cursor, SGR ignored) into the final text grid. Braille glyphs are single cells; colors are not
   shown.
+- `py_check.sh`: shared strict Python gate (`just py-check`).
 - `test_ansi_screen.py`: deterministic parser checks, run in CI.
 
 ## Compare gping and tui-ping
@@ -38,3 +39,6 @@ From the tui-ping repo root (gping is `nix shell nixpkgs#gping -c gping` if not 
 Reference captures from this procedure are in `docs/visual-parity/` and the change list is
 `docs/gping-visual-parity.md`. For color-accurate snapshots of tui-ping views use `Tui.Testing` SVG
 goldens (`alr test` / `UPDATE_SNAPSHOTS=1`) instead.
+
+Run `just py-check` from the repository root for the full strict gate (ruff, format check, mypy,
+bandit, tests and property tests); `just py-fmt` formats with ruff.

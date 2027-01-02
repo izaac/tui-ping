@@ -1,0 +1,116 @@
+# Strict Python tooling config for Python scripts, tools and tests.
+# Run from the repository root: ruff check .; ruff format --check .; mypy .
+# Modeled on nixos-config scripts/pyproject.toml.
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["."]
+extend-exclude = ["__pycache__", "obj", "lib", "bin", "alire", "docs/api"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "COM812", # conflicts with ruff format
+  "CPY",    # no copyright header requirement in this repo
+  "ISC001", # conflicts with ruff format
+  "D203",   # conflicts with D211 (no blank line before class docstring)
+  "D213",   # conflicts with D212 (summary on first line)
+  "T201",   # CLI scripts and tests intentionally print to stdout/stderr
+  "FBT001", # explicit boolean predicates are part of contract helpers
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Test scripts are standalone files with deterministic fixtures and load
+# sibling modules after inserting their directory on sys.path.
+"tools/test_*.py" = [
+  "D103",    # test names describe behavior; module and helper docstrings suffice
+  "I001",    # sibling imports follow sys.path setup
+  "INP001",  # test scripts are standalone files, not importable packages
+  "PLR0913", # test helpers expose explicit scenario knobs under one call
+  "PLR0917", # test helpers keep scenario arguments positional for readability
+  "PLR2004", # fixed fixture dimensions and expected values are readable inline
+  "PT009",   # unittest assertions are the test contract, not runtime validation
+  "S404",    # tests spawn only repo scripts with fixed argv and sys.executable
+  "S603",    # tests execute only repo scripts with fixed argv and sys.executable
+  "S607",    # tests invoke bash/git for the behavior under test
+  "SLF001",  # tests load private helpers to verify pure behavior
+]
+"benchmarks/test_*.py" = [
+  "D103",
+  "I001",
+  "INP001",
+  "PLR0913",
+  "PLR0917",
+  "PLR2004",
+  "PT009",
+  "SLF001",
+]
+"benchmarks/experiments/test_*.py" = [
+  "D103",
+  "I001",
+  "INP001",
+  "PLR0913",
+  "PLR0917",
+  "PLR2004",
+  "PT009",
+  "SLF001",
+]
+"tests/c/test_*.py" = [
+  "D103",
+  "I001",
+  "INP001",
+  "PLR0913",
+  "PLR0917",
+  "PLR2004",
+  "PT009",
+  "S404",    # bridge tests spawn the compiled bridge with fixed argv
+  "S603",
+  "S607",
+  "SLF001",
+]
+# The pty capture tool intentionally spawns the user-selected command on a
+# pty with a list argv, shell=False; no shell, eval or pickle is used.
+"tools/pty_capture.py" = ["S404", "S603", "S607"]
+# The benchmark runner invokes the fixed git rev-parse argv with shell=False.
+"benchmarks/run.py" = ["S404", "S603", "S607"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "tools:tests/c"
+files = [
+  "tools/ansi_screen.py",
+  "tools/pty_capture.py",
+  "tools/test_ansi_screen.py",
+  "tests/c/test_pty_bridge.py",
+  "tests/c/test_pty_bridge_properties.py",
+]
+strict = true
+warn_unreachable = true
+warn_unused_ignores = true
+warn_unused_configs = true
+no_implicit_reexport = true
+disallow_any_generics = true
+strict_equality = true
+extra_checks = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+disallow_untyped_calls = true
+disallow_untyped_decorators = true
+disallow_subclassing_any = true
+warn_return_any = true
+warn_no_return = true
+enable_error_code = [
+  "ignore-without-code",
+  "redundant-expr",
+  "truthy-bool",
+  "possibly-undefined",
+  "unused-awaitable",
+]
+exclude = ["__pycache__"]
+
+[tool.bandit]
+exclude_dirs = ["__pycache__", "obj", "lib", "bin", "alire", "docs/api"]

@@ -144,6 +144,9 @@ The nixos-config setup in this collection already replaces `gping` with `tui-pin
 
 ## Build and test
 
+Python tooling and pty bridge helpers are checked by `just py-check` (ruff, format, mypy strict,
+bandit and Hypothesis property tests) using pinned nixpkgs tools.
+
     alr build
     alr test
     nix build

@@ -9,3 +9,5 @@
 /tests/fuzz/obj/
 /tests/fuzz/bin/
 /fuzz-out/
+__pycache__/
+*.pyc

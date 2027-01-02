@@ -19,6 +19,10 @@ terminal lifecycle, and widget plan before changing how this app drives `Tui.Ter
 - C audit: `just c-audit` runs the per-repo vendored `tools/c_audit.sh` copy (same content as
   `../tui/tools/c_audit.sh`; keep in sync) over `tests/interactive/src/pty_bridge.c`; CI runs the
   standalone `.github/workflows/c-audit.yml`. See `docs/development.md`.
+- Python audit: `just py-check` runs ruff check, ruff format --check, mypy strict, bandit, unit
+  checks and Hypothesis property tests through `tools/py_check.sh` with pinned nixpkgs tools; see
+  docs/development.md "Python security audit". `just py-fmt` and `just py-test` are the formatting
+  and test-only subsets.
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
 
 ## Style
