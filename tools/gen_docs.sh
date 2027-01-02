@@ -1,0 +1,1 @@
+../../tui-support/tools/gen_docs.sh

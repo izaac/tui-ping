@@ -1,0 +1,1 @@
+../../tui-support/tools/apply_gnatdoc_theme.py

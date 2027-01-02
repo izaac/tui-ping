@@ -1,1 +1,1 @@
-../../tui/tools/pty_capture.py
+../../tui-support/tools/pty_capture.py

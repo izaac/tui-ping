@@ -1,1 +1,1 @@
-../../tui/tools/ansi_screen.py
+../../tui-support/tools/ansi_screen.py

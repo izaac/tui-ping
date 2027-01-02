@@ -103,11 +103,14 @@ A signed APT repository is planned on GitHub Pages. Until then use the `.deb` li
 
 ### From source
 
-You need Alire with a GNAT Ada 2022 toolchain and a sibling checkout of the `tui` library (the pin
-points at `../tui`):
+You need Alire with a GNAT Ada 2022 toolchain and sibling checkouts of the `tui` library (the pin
+points at `../tui`) and `tui-support` at signed tag `v0.1.0`
+(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) for the symlinked tools and gates:
 
     git clone https://github.com/izaac/tui-ping
     git clone https://github.com/izaac/tui
+    git clone https://github.com/izaac/tui-support
+    git -C tui-support checkout v0.1.0
     cd tui-ping
     alr build
     alr run -- example.com
@@ -145,7 +148,8 @@ The nixos-config setup in this collection already replaces `gping` with `tui-pin
 ## Build and test
 
 Python tooling and pty bridge helpers are checked by `just py-check` (ruff, format, mypy strict,
-bandit and Hypothesis property tests) using pinned nixpkgs tools.
+bandit and Hypothesis property tests) using pinned nixpkgs tools; shared tools are symlinks into the
+sibling `../tui-support` checkout pinned at signed tag `v0.1.0`.
 
     alr build
     alr test
@@ -181,12 +185,12 @@ contracts, 11 initialization checks, 19 termination checks), 0 unproved, 0 justi
 `pragma Assume`.
 
 The test-only C pty bridge is covered by the C shim security audit gate: `just c-audit` runs the
-per-repo vendored `tools/c_audit.sh` copy (same content as `../tui/tools/c_audit.sh`; keep in sync)
-with strict C11 compile, clang analyzer and clang-tidy, cppcheck, flawfinder, GCC `-fanalyzer`,
-ASan/UBSan harnesses, Valgrind on Linux and CBMC bounded checks. CI runs the standalone
-`.github/workflows/c-audit.yml` with SHA-pinned checkout and apt-installed tools (not
-hermetic/pinned; future hygiene stage). See [docs/development.md](docs/development.md) for scope,
-tool versions, findings and limitations.
+shared `tools/c_audit.sh` symlink from `../tui-support` (pinned at signed tag `v0.1.0`,
+`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) with strict C11 compile, clang analyzer and clang-tidy,
+cppcheck, flawfinder, GCC `-fanalyzer`, ASan/UBSan harnesses, Valgrind on Linux and CBMC bounded
+checks. CI runs the standalone `.github/workflows/c-audit.yml` with SHA-pinned checkouts of
+`tui-support` and `tui-ping` and apt-installed tools (not hermetic/pinned; future hygiene stage).
+See [docs/development.md](docs/development.md) for scope, tool versions, findings and limitations.
 
 ### Fuzzing
 

@@ -1,1 +1,1 @@
-../../tui/tools/py_check.sh
+../../tui-support/tools/py_check.sh

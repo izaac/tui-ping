@@ -8,14 +8,23 @@
 
 `just build`, `just validate`, `just test` and `just clean` wrap the Alire commands for this crate.
 
+## Shared tools
+
+`tools/` keeps relative symlinks into the sibling `../tui-support` checkout pinned at signed tag
+`v0.1.0` (`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`): `ansi_screen.py`, `pty_capture.py`,
+`apply_gnatdoc_theme.py`, `fix_gnatdoc_links.py`, `gen_docs.sh`, `py_check.sh`, `c_audit.sh` and the
+shared test files. Local development needs `tui-support` cloned next to `tui-ping` and checked out
+at `v0.1.0`; CI checks out `izaac/tui-support` at the pinned commit SHA as a sibling directory.
+`tools/README.md` is specific to tui-ping.
+
 ## C shim security audit
 
 tui-ping has no application C shim; the only C source is the test-only
-`tests/interactive/src/pty_bridge.c` shared with tui and tui-du. `just c-audit` runs the per-repo
-vendored copy `tools/c_audit.sh` (byte-identical to `../tui/tools/c_audit.sh`; keep the copies in
-sync when changing the gate). `.github/workflows/c-audit.yml` runs the same gate standalone with
-only its own SHA-pinned checkout; the tools are apt-installed (not hermetic or pinned, a future
-hygiene stage).
+`tests/interactive/src/pty_bridge.c` shared with tui and tui-du. `just c-audit` runs the shared
+`tools/c_audit.sh` symlink into `../tui-support` (canonical runner pinned at signed tag `v0.1.0`;
+`tui-support` owns gate changes). `.github/workflows/c-audit.yml` checks out `tui-support` and
+`tui-ping` as siblings at pinned commits and runs the same gate; the tools are apt-installed (not
+hermetic or pinned, a future hygiene stage).
 
 The gate covers strict C11 compile with `clang` and `gcc` (including `-fanalyzer`, `-Werror`,
 `-fstack-protector-strong`, and `-O2 -D_FORTIFY_SOURCE=2` on Linux), `clang --analyze`,
@@ -53,10 +62,13 @@ Ubuntu apt runs in CI.
 ## Python security audit
 
 All Python scripts, shared tools, benchmark helpers and pty drivers are checked by `just py-check`,
-`just py-fmt` and `just py-test`. The gate is shared through `tools/py_check.sh` and uses the pinned
-nixpkgs revision from the nixos-config `flake.lock` (`cdaea047fcab9e534ffff5011e32872ec500665d`):
-Python 3.14.11, ruff 0.17.6, mypy 2.4.1, bandit 1.9.4 and Hypothesis 6.168.1. No runtime third-party
-Python packages are required; the scripts use only the standard library.
+`just py-fmt` and `just py-test`. The gate is shared through `tools/py_check.sh`, a symlink to the
+canonical script in the sibling `../tui-support` checkout pinned at signed tag `v0.1.0`
+(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`); `tui-support` owns the canonical tool sources, tests
+and strict config. The script uses the pinned nixpkgs revision from the nixos-config `flake.lock`
+(`cdaea047fcab9e534ffff5011e32872ec500665d`): Python 3.14.11, ruff 0.17.6, mypy 2.4.1, bandit 1.9.4
+and Hypothesis 6.168.1. No runtime third-party Python packages are required; the scripts use only
+the standard library.
 
 - `pyproject.toml` enables ruff `select = ["ALL"]` with `target-version = "py311"` and line length
   100, ruff format, and mypy strict mode with `warn_unreachable`, redundant-expression, truthy-bool,
@@ -76,9 +88,13 @@ Python packages are required; the scripts use only the standard library.
   VmHWM parsing, GNATdoc link and theme helpers, massif parsing, report formatting, compare_dust
   case construction and pty bridge argument parsing, and pty driver pure helpers. Properties use
   fixed seeds (`derandomize=True`), bounded example counts and a 1 s deadline.
-- `.github/workflows/python-audit.yml` runs `sh tools/py_check.sh check` on `ubuntu-latest` with
-  `permissions: contents: read`, SHA-pinned checkout and nix-installer actions, and no secrets. The
-  pty integration drivers still run inside the Ada test suite on both Darwin and Linux; the Python
-  gate runs portable unit and property checks, including the ANSI screen parser.
+- `.github/workflows/python-audit.yml` checks out `izaac/tui-support` at signed tag `v0.1.0` (commit
+  `9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) and `tui-ping` as sibling directories, then runs
+  `sh tools/py_check.sh check` from `tui-ping` on `ubuntu-latest` with
+  `permissions: contents: read`, SHA-pinned checkout and nix-installer actions,
+  `persist-credentials: false`, and no secrets. Coverage includes the app's `tests/c/` pty bridge
+  tests plus the shared tools through the symlinks. The pty integration drivers still run inside the
+  Ada test suite on both Darwin and Linux; the Python gate runs portable unit and property checks,
+  including the ANSI screen parser.
 - Bytecode is disabled for tests (`PYTHONDONTWRITEBYTECODE=1` and `sys.dont_write_bytecode`);
   `__pycache__/` and `*.pyc` are ignored in every repository.

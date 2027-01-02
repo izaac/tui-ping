@@ -15,20 +15,24 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      # Shared Python tools and py_check.sh are symlinked into ../tui/tools.
+      # Shared Python tools and py_check.sh are symlinked into
+      # ../../tui-support/tools. Pin the signed v0.1.0 tag by commit SHA and
+      # check it out as a sibling of tui-ping.
       # Pinned nixpkgs revision supplies Python 3.14.11, ruff 0.17.6,
       # mypy 2.4.1, bandit 1.9.4 and Hypothesis 6.168.1 for all checks.
-      - name: Checkout tui shared tools
+      - name: Checkout tui-support v0.1.0
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          repository: izaac/tui
-          ref: dadaa4eac27bd03540fd430a008b35f7f203da2e
-          path: tui
+          repository: izaac/tui-support
+          ref: 9eb44f732e04b7997c47dd3ea1442ca5a80464f9 # v0.1.0 signed tag
+          path: tui-support
+          persist-credentials: false
 
       - name: Checkout tui-ping
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           path: tui-ping
+          persist-credentials: false
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 

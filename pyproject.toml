@@ -1,4 +1,5 @@
 # Strict Python tooling config for Python scripts, tools and tests.
+# Shared tools in tools/ are symlinks to the sibling tui-support checkout (v0.1.0).
 # Run from the repository root: ruff check .; ruff format --check .; mypy .
 # Modeled on nixos-config scripts/pyproject.toml.
 
@@ -80,8 +81,13 @@ python_version = "3.11"
 mypy_path = "tools:tests/c"
 files = [
   "tools/ansi_screen.py",
+  "tools/apply_gnatdoc_theme.py",
+  "tools/fix_gnatdoc_links.py",
   "tools/pty_capture.py",
   "tools/test_ansi_screen.py",
+  "tools/test_fix_gnatdoc_links.py",
+  "tools/test_gnatdoc_theme.py",
+  "tools/test_tools_properties.py",
   "tests/c/test_pty_bridge.py",
   "tests/c/test_pty_bridge_properties.py",
 ]

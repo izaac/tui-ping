@@ -16,13 +16,16 @@ terminal lifecycle, and widget plan before changing how this app drives `Tui.Ter
 - Run: `alr run` (defaults to 1.1.1.1) or `alr run -- <target>`.
 - Tests: live in the nested tests/ crate; AUnit is a test-only dependency and must never appear in
   the root alire.toml depends-on.
-- C audit: `just c-audit` runs the per-repo vendored `tools/c_audit.sh` copy (same content as
-  `../tui/tools/c_audit.sh`; keep in sync) over `tests/interactive/src/pty_bridge.c`; CI runs the
-  standalone `.github/workflows/c-audit.yml`. See `docs/development.md`.
+- C audit: `just c-audit` runs the shared `tools/c_audit.sh` symlink into `../tui-support` over
+  `tests/interactive/src/pty_bridge.c`; CI runs the standalone `.github/workflows/c-audit.yml` with
+  a pinned `tui-support` checkout. See `docs/development.md`.
 - Python audit: `just py-check` runs ruff check, ruff format --check, mypy strict, bandit, unit
-  checks and Hypothesis property tests through `tools/py_check.sh` with pinned nixpkgs tools; see
-  docs/development.md "Python security audit". `just py-fmt` and `just py-test` are the formatting
-  and test-only subsets.
+  checks and Hypothesis property tests through the shared `tools/py_check.sh` symlink with pinned
+  nixpkgs tools; see docs/development.md "Python security audit". `just py-fmt` and `just py-test`
+  are the formatting and test-only subsets.
+- Shared tools: `tools/` files are relative symlinks into the sibling `../tui-support` checkout
+  pinned at signed tag `v0.1.0` (`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`); canonical copies and
+  the shared README live in `tui-support`. Local clones need `tui-support` next to `tui-ping`.
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
 
 ## Style

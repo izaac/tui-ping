@@ -1,0 +1,1 @@
+../../tui-support/tools/test_fix_gnatdoc_links.py
