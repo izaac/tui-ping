@@ -62,11 +62,18 @@ runtime. When the tool file has the AppImage magic (`AI` at offset 8) the script
 native glibc match. Native binaries and stub scripts (no AppImage magic) are called directly with
 `--no-appstream`. `desktop-file-validate` runs when available.
 
-Pinning: `packaging/docker-build-packages.sh` (run in the pinned Ubuntu 20.04 container by
-`packaging/build-linux-packages.sh` and used by Packages, Release and APT) downloads the tooling
+Pinning: the packaging scripts are thin wrappers around the shared implementation in the sibling
+`../tui-support/packaging/` checkout; app-specific names, aliases, docs, desktop/slack text and
+smoke checks live in `packaging/app.conf`. The shared `docker-build-packages.sh` (run in the pinned
+Ubuntu 20.04 container by the shared `build-linux-packages.sh`, which mounts the sibling `tui` and
+`tui-support` checkouts at `/work/`, and used by Packages, Release and APT) downloads the tooling
 into `/tmp/appimage-tools`, verifies sha256, exports `APPIMAGETOOL` and `APPIMAGE_RUNTIME`, then
-runs `packaging/package.sh "$version" amd64 appimage`:
+runs `packaging/package.sh "$version" amd64 appimage`. All pins live once in
+`../tui-support/packaging/pins.sh`:
 
+- Ubuntu 20.04 base image:
+  `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214`
+- Alire 2.0.2 with verified SHA-256; `fpm` 1.18.0
 - appimagetool:
   `https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage`
   (continuous build 370, git 11d54c9), sha256
@@ -75,11 +82,9 @@ runs `packaging/package.sh "$version" amd64 appimage`:
   sha256 `617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46`
 
 Both URLs point at upstream "continuous" assets, so the sha256 check fails loudly if upstream
-rebuilds them; update URL, version note and hash together. The build pins the Ubuntu 20.04 image
-digest `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` in
-`packaging/build-linux-packages.sh`, downloads Alire 2.0.2 with a verified SHA-256, and installs
-`fpm` 1.18.0 at a pinned version. The runtime is passed through `APPIMAGE_RUNTIME` so the build does
-not download it again or use a moving runtime.
+rebuilds them; update URL, version note and hash together in `tui-support/packaging/pins.sh`. The
+runtime is passed through `APPIMAGE_RUNTIME` so the build does not download it again or use a moving
+runtime.
 
 glibc floor: the deb, rpm, Slackware tgz, tarball and AppImage are all built inside that Ubuntu
 20.04 container (glibc 2.31), matching tui-du, so they run on Slackware 15.0 (glibc 2.33) and newer.
@@ -99,26 +104,31 @@ ping), and an extraction check for AppRun, the binary, desktop entry, man page a
 
 ## Tested pipeline pieces
 
-- `packaging/package.sh`: deb, rpm, slackware, tarball, appimage; idempotent (cleans old outputs
-  first); AppImage staging adds AppRun, desktop entry and icons.
+- `packaging/app.conf`: per-app metadata (package and binary names, section, summaries, desktop and
+  slackware text, smoke command and checks) consumed by the shared support scripts.
+- `packaging/package.sh`: thin wrapper sourcing `../tui-support/packaging/package.sh`; deb, rpm,
+  slackware, tarball and appimage were verified identical to the previous local copy (idempotent
+  outputs, AppImage staging adds AppRun, desktop entry and icons).
 - `packaging/icons/tui-ping.png`: 256x256 PNG used for the AppDir icon, `.DirIcon` and hicolor
   theme.
-- `packaging/smoke-pty.sh`: runs installed /usr/bin/tui_ping under script(1), strips ANSI cells,
-  asserts header and braille bytes, quits on q.
-- `packaging/build-linux-packages.sh` + `packaging/docker-build-packages.sh`: runs the Linux build
-  and packaging in
-  `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` with Alire
-  2.0.2 (SHA-256 verified), `fpm` 1.18.0 and the pinned AppImage toolkit, chowns outputs back to the
-  runner user; used by Packages, Release and APT.
+- `packaging/smoke-pty.sh`: thin wrapper sourcing the shared pty smoke plumbing and app.conf hooks;
+  runs installed /usr/bin/tui_ping under script(1), strips ANSI cells, asserts header and braille
+  bytes, quits on q.
+- `packaging/build-linux-packages.sh` + `packaging/docker-build-packages.sh`: thin wrappers around
+  the shared support scripts that run the Linux build and packaging in the pinned Ubuntu 20.04
+  container with Alire 2.0.2 (SHA-256 verified), `fpm` 1.18.0 and the pinned AppImage toolkit,
+  mounting the sibling `tui` and `tui-support` checkouts and chowning outputs back to the runner
+  user; used by Packages, Release and APT.
 - `.github/workflows/packages.yml`: builds packages (including the AppImage) through
   `packaging/build-linux-packages.sh` in the pinned Ubuntu 20.04 container, then installs and
   pty-smokes them in debian:stable, ubuntu:24.04, rockylinux:9 and aclemons/slackware:current
   containers. The Slackware job always checks `tui_ping --version` runs, then the pty smoke when
   `ping` is present. `appimage-smoke` runs the AppImage with `--appimage-extract-and-run` on
   ubuntu-latest (no FUSE, no live ping).
-- `packaging/apt-repo.sh` + `.github/workflows/apt.yml`: signed static APT repo (dpkg-scanpackages +
-  apt-ftparchive + gpg clearsign), published to gh-pages on tags. Needs repo secret APT_GPG_KEY
-  (armored private key), optional APT_GPG_KEY_ID; enable Pages for gh-pages.
+- `packaging/apt-repo.sh` (thin wrapper around shared support script) + `.github/workflows/apt.yml`:
+  signed static APT repo (dpkg-scanpackages + apt-ftparchive + gpg clearsign), published to gh-pages
+  on tags. Needs repo secret APT_GPG_KEY (armored private key), optional APT_GPG_KEY_ID; enable
+  Pages for gh-pages.
 
 ## APT repo (free via GitHub Pages)
 

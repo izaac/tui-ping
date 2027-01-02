@@ -3,8 +3,8 @@
 Small dependency-free Python tools used to compare terminal UIs visually (gping vs tui-ping,
 before/after layout changes, regression evidence).
 
-Shared tooling lives in the sibling `tui-support` repository pinned at signed tag `v0.1.0`
-(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`). `ansi_screen.py`, `pty_capture.py`,
+Shared tooling lives in the sibling `tui-support` repository pinned at signed tag `v0.1.1`
+(`38cf060b48e501497f4b889c5f3d83d329574e34`). `ansi_screen.py`, `pty_capture.py`,
 `apply_gnatdoc_theme.py`, `fix_gnatdoc_links.py`, `gen_docs.sh`, `py_check.sh`, `c_audit.sh` and the
 shared tests are relative symlinks into `../../tui-support/tools/` (see
 `../tui-support/tools/README.md`). Running them from this repository requires the sibling

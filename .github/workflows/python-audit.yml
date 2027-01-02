@@ -16,15 +16,15 @@ jobs:
 
     steps:
       # Shared Python tools and py_check.sh are symlinked into
-      # ../../tui-support/tools. Pin the signed v0.1.0 tag by commit SHA and
+      # ../../tui-support/tools. Pin the signed v0.1.1 tag by commit SHA and
       # check it out as a sibling of tui-ping.
       # Pinned nixpkgs revision supplies Python 3.14.11, ruff 0.17.6,
       # mypy 2.4.1, bandit 1.9.4 and Hypothesis 6.168.1 for all checks.
-      - name: Checkout tui-support v0.1.0
+      - name: Checkout tui-support v0.1.1
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: izaac/tui-support
-          ref: 9eb44f732e04b7997c47dd3ea1442ca5a80464f9 # v0.1.0 signed tag
+          ref: 38cf060b48e501497f4b889c5f3d83d329574e34 # v0.1.1 signed tag
           path: tui-support
           persist-credentials: false
 

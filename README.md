@@ -99,18 +99,19 @@ With Nix, `nix run github:izaac/tui-ping` works too. Without either, build from 
 
 ### APT repository
 
-A signed APT repository is planned on GitHub Pages. Until then use the `.deb` link above.
+A signed APT repository workflow (`apt.yml`, dispatch-only) publishes to GitHub Pages once the
+`APT_GPG_KEY` secret and gh-pages Pages site exist; otherwise use the `.deb` link above.
 
 ### From source
 
 You need Alire with a GNAT Ada 2022 toolchain and sibling checkouts of the `tui` library (the pin
-points at `../tui`) and `tui-support` at signed tag `v0.1.0`
-(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) for the symlinked tools and gates:
+points at `../tui`) and `tui-support` at signed tag `v0.1.1`
+(`38cf060b48e501497f4b889c5f3d83d329574e34`) for the symlinked tools and gates:
 
     git clone https://github.com/izaac/tui-ping
     git clone https://github.com/izaac/tui
     git clone https://github.com/izaac/tui-support
-    git -C tui-support checkout v0.1.0
+    git -C tui-support checkout v0.1.1
     cd tui-ping
     alr build
     alr run -- example.com
@@ -148,8 +149,9 @@ The nixos-config setup in this collection already replaces `gping` with `tui-pin
 ## Build and test
 
 Python tooling and pty bridge helpers are checked by `just py-check` (ruff, format, mypy strict,
-bandit and Hypothesis property tests) using pinned nixpkgs tools; shared tools are symlinks into the
-sibling `../tui-support` checkout pinned at signed tag `v0.1.0`.
+bandit and Hypothesis property tests) using pinned nixpkgs tools; shared tools, the test-only pty
+bridge/capture filter, fuzz support and packaging scripts come from the sibling `../tui-support`
+checkout pinned at signed tag `v0.1.1` (S3a shared files need the next signed tag `v0.1.1`).
 
     alr build
     alr test
@@ -185,8 +187,8 @@ contracts, 11 initialization checks, 19 termination checks), 0 unproved, 0 justi
 `pragma Assume`.
 
 The test-only C pty bridge is covered by the C shim security audit gate: `just c-audit` runs the
-shared `tools/c_audit.sh` symlink from `../tui-support` (pinned at signed tag `v0.1.0`,
-`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) with strict C11 compile, clang analyzer and clang-tidy,
+shared `tools/c_audit.sh` symlink from `../tui-support` (pinned at signed tag `v0.1.1`,
+`38cf060b48e501497f4b889c5f3d83d329574e34`) with strict C11 compile, clang analyzer and clang-tidy,
 cppcheck, flawfinder, GCC `-fanalyzer`, ASan/UBSan harnesses, Valgrind on Linux and CBMC bounded
 checks. CI runs the standalone `.github/workflows/c-audit.yml` with SHA-pinned checkouts of
 `tui-support` and `tui-ping` and apt-installed tools (not hermetic/pinned; future hygiene stage).
@@ -200,14 +202,16 @@ See [docs/development.md](docs/development.md) for scope, tool versions, finding
 assertions run on every call, and check the parser and CLI Post conditions plus stats and P95
 bounds. Seeds and AFL++ dictionaries live in `tests/fuzz/seeds/` and `tests/fuzz/dicts/`.
 
-`just fuzz` runs `tests/fuzz/run_fuzz.sh`, which builds the harnesses with `gprbuild`. On Linux the
-default runs `afl-fuzz -Q` (coverage-guided AFL++ QEMU mode) for 20 seconds per harness, printing
-`edges_found`, `bitmap_cvg`, crashes and hangs and failing on any crash or hang; `--dumb` uses AFL++
-dumb mutation mode (`-n`) without QEMU. On macOS use `just fuzz --smoke`, which runs every seed and
-empty input through the binaries without AFL; `--dumb` falls back to the same smoke run. The Fuzz
-workflow runs the script with `--dumb` on `ubuntu-latest` with Nix `gnat`, `gprbuild` and
-`aflplusplus`, because the QEMU fork server fails on the GitHub runner, and uploads the tarred
-`fuzz-artifacts.tgz` logs and crashes as a single artifact.
+`just fuzz` runs `tests/fuzz/run_fuzz.sh`, a thin wrapper around the shared runner in
+`../tui-support/fuzz/` (harness list, seeds and dictionaries stay in `tui-ping`), which builds the
+harnesses with `gprbuild`. On Linux the default runs `afl-fuzz -Q` (coverage-guided AFL++ QEMU mode)
+for 20 seconds per harness, printing `edges_found`, `bitmap_cvg`, crashes and hangs and failing on
+any crash or hang; `--dumb` uses AFL++ dumb mutation mode (`-n`) without QEMU. On macOS use
+`just fuzz --smoke`, which runs every seed and empty input through the binaries without AFL;
+`--dumb` falls back to the same smoke run. The Fuzz workflow runs the script with `--dumb` on
+`ubuntu-latest` with Nix `gnat`, `gprbuild` and `aflplusplus`, because the QEMU fork server fails on
+the GitHub runner, and uploads the tarred `fuzz-artifacts.tgz` logs and crashes as a single
+artifact.
 
 ## Requirements
 

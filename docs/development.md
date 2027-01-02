@@ -11,20 +11,25 @@
 ## Shared tools
 
 `tools/` keeps relative symlinks into the sibling `../tui-support` checkout pinned at signed tag
-`v0.1.0` (`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`): `ansi_screen.py`, `pty_capture.py`,
+`v0.1.1` (`38cf060b48e501497f4b889c5f3d83d329574e34`): `ansi_screen.py`, `pty_capture.py`,
 `apply_gnatdoc_theme.py`, `fix_gnatdoc_links.py`, `gen_docs.sh`, `py_check.sh`, `c_audit.sh` and the
-shared test files. Local development needs `tui-support` cloned next to `tui-ping` and checked out
-at `v0.1.0`; CI checks out `izaac/tui-support` at the pinned commit SHA as a sibling directory.
-`tools/README.md` is specific to tui-ping.
+shared test files. Local development needs `tui-support` cloned next to `tui-ping`; CI checks out
+`izaac/tui-support` at the pinned commit SHA as a sibling directory. S3a also symlinks the shared
+test-only `tests/interactive/src/pty_bridge.c`, `capture_filter.ads/.adb`, and
+`tests/fuzz/src/fuzz_support.ads/.adb` from `../tui-support`, sources the shared fuzz helper/runner
+from `../tui-support/fuzz/`, and delegates `packaging/` scripts to `../tui-support/packaging/` with
+per-app metadata in `packaging/app.conf`. Those S3a files require the next signed support tag
+`v0.1.1`; workflow pins use the v0.1.1 commit. `tools/README.md` is specific to tui-ping.
 
 ## C shim security audit
 
 tui-ping has no application C shim; the only C source is the test-only
-`tests/interactive/src/pty_bridge.c` shared with tui and tui-du. `just c-audit` runs the shared
-`tools/c_audit.sh` symlink into `../tui-support` (canonical runner pinned at signed tag `v0.1.0`;
-`tui-support` owns gate changes). `.github/workflows/c-audit.yml` checks out `tui-support` and
-`tui-ping` as siblings at pinned commits and runs the same gate; the tools are apt-installed (not
-hermetic or pinned, a future hygiene stage).
+`tests/interactive/src/pty_bridge.c` (canonical copy in `../tui-support/tests/interactive/src/`,
+symlinked here) shared with tui and tui-du. `just c-audit` runs the shared `tools/c_audit.sh`
+symlink into `../tui-support` (canonical runner pinned at signed tag `v0.1.1`; `tui-support` owns
+gate changes). `.github/workflows/c-audit.yml` checks out `tui-support` and `tui-ping` as siblings
+at pinned commits and runs the same gate; the tools are apt-installed (not hermetic or pinned, a
+future hygiene stage).
 
 The gate covers strict C11 compile with `clang` and `gcc` (including `-fanalyzer`, `-Werror`,
 `-fstack-protector-strong`, and `-O2 -D_FORTIFY_SOURCE=2` on Linux), `clang --analyze`,
@@ -65,8 +70,8 @@ Ubuntu apt runs in CI.
 
 All Python scripts, shared tools, benchmark helpers and pty drivers are checked by `just py-check`,
 `just py-fmt` and `just py-test`. The gate is shared through `tools/py_check.sh`, a symlink to the
-canonical script in the sibling `../tui-support` checkout pinned at signed tag `v0.1.0`
-(`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`); `tui-support` owns the canonical tool sources, tests
+canonical script in the sibling `../tui-support` checkout pinned at signed tag `v0.1.1`
+(`38cf060b48e501497f4b889c5f3d83d329574e34`); `tui-support` owns the canonical tool sources, tests
 and strict config. The script uses the pinned nixpkgs revision from the nixos-config `flake.lock`
 (`cdaea047fcab9e534ffff5011e32872ec500665d`): Python 3.14.11, ruff 0.17.6, mypy 2.4.1, bandit 1.9.4
 and Hypothesis 6.168.1. No runtime third-party Python packages are required; the scripts use only
@@ -90,8 +95,8 @@ the standard library.
   VmHWM parsing, GNATdoc link and theme helpers, massif parsing, report formatting, compare_dust
   case construction and pty bridge argument parsing, and pty driver pure helpers. Properties use
   fixed seeds (`derandomize=True`), bounded example counts and a 1 s deadline.
-- `.github/workflows/python-audit.yml` checks out `izaac/tui-support` at signed tag `v0.1.0` (commit
-  `9eb44f732e04b7997c47dd3ea1442ca5a80464f9`) and `tui-ping` as sibling directories, then runs
+- `.github/workflows/python-audit.yml` checks out `izaac/tui-support` at signed tag `v0.1.1` (commit
+  `38cf060b48e501497f4b889c5f3d83d329574e34`) and `tui-ping` as sibling directories, then runs
   `sh tools/py_check.sh check` from `tui-ping` on `ubuntu-latest` with
   `permissions: contents: read`, SHA-pinned checkout and nix-installer actions,
   `persist-credentials: false`, and no secrets. Coverage includes the app's `tests/c/` pty bridge
@@ -124,15 +129,16 @@ the standard library.
   manual bumps; Python tooling is standard-library only, so `pip-audit` and dependency review have
   no Python packages to scan.
 - Downloads and tools: Linux packages build in the pinned Ubuntu 20.04 container digest
-  `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` through
-  `packaging/build-linux-packages.sh` and `packaging/docker-build-packages.sh` (glibc 2.31 floor,
-  matching tui-du), so Packages, Release and APT all share one build path. The container downloads
-  Alire 2.0.2 with its SHA-256 verified before unzipping, installs `fpm` 1.18.0 at a pinned version,
-  and verifies both AppImage tooling SHA-256 digests in one place (the "continuous" AppImage assets
-  are pinned by those hashes). CI downloads `rumdl` 0.4.4 with a per-platform SHA-256 pinned in
-  `ci.yml` and runs `prettier` 3.9.10 via `npx` at a pinned version. The smoke containers use
-  unpinned base tags by design and run no build code; the `bbt` and `sysinfo` sources are fetched at
-  pinned commit SHAs.
+  `ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214` through the
+  thin `packaging/build-linux-packages.sh` and `packaging/docker-build-packages.sh` wrappers, which
+  delegate to `../tui-support/packaging/` and mount the sibling `tui-support` checkout at
+  `/work/tui-support` (glibc 2.31 floor, matching tui-du), so Packages, Release and APT all share
+  one build path. The Ubuntu digest, Alire 2.0.2 version/SHA-256, `fpm` 1.18.0, and both AppImage
+  tooling URLs and SHA-256 digests live once in `../tui-support/packaging/pins.sh`; per-app names,
+  aliases, docs, slack/desktop text and smoke checks live in `packaging/app.conf`. CI downloads
+  `rumdl` 0.4.4 with a per-platform SHA-256 pinned in `ci.yml` and runs `prettier` 3.9.10 via `npx`
+  at a pinned version. The smoke containers use unpinned base tags by design and run no build code;
+  the `bbt` and `sysinfo` sources are fetched at pinned commit SHAs.
 - Version single source: `alire.toml` is the release version and the `tui` dependency is `~0.4.0`.
   The flake and generated `Tui_Config` use `0.4.0`, tests read `Tui_Ping_Config.Crate_Version`
   instead of a literal, and packaging scripts read the version from `alire.toml`. Workflows pin

@@ -1,32 +1,26 @@
 #!/bin/sh
-# Smoke-run an installed tui_ping in a pty (script(1)) and assert it draws
-# the header and braille line graph, then quits on q. For CI containers.
-# Usage: packaging/smoke-pty.sh [/usr/bin/tui_ping] [target]
+# Smoke-run an installed tui_ping in a pty; shared plumbing and checks in
+# tui-support. Usage: packaging/smoke-pty.sh [/usr/bin/tui_ping] [target]
 set -eu
 
-BIN=${1:-/usr/bin/tui_ping}
-TARGET=${2:-127.0.0.1}
-LOG=$(mktemp)
-STRIP="$LOG.strip"
-
-# Feed q after a few samples; ignore timeout exit status (we assert output).
-{ sleep 4; printf 'q'; } | timeout 20 script -q -c "$BIN $TARGET" "$LOG" \
-   >/dev/null 2>&1 || true
-
-# The cell-diff backend surrounds every cell with ANSI escapes; strip them.
-sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' "$LOG" > "$STRIP"
-
-fail() {
-   echo "FAIL: $1"
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+if [ -f "$ROOT/packaging/app.conf" ]; then
+   CONF="$ROOT/packaging/app.conf"
+   SUPPORT=${TUI_SUPPORT_DIR:-$ROOT/../tui-support}
+elif [ -f "$SCRIPT_DIR/app.conf" ]; then
+   # Downloaded CI smoke artifact: wrapper and app.conf sit next to each other.
+   CONF="$SCRIPT_DIR/app.conf"
+   SUPPORT=${TUI_SUPPORT_DIR:-$SCRIPT_DIR/../tui-support}
+else
+   echo "missing packaging/app.conf" >&2
+   exit 1
+fi
+[ -f "$SUPPORT/packaging/smoke-pty.sh" ] || {
+   echo "missing tui-support smoke-pty script under $SUPPORT" >&2
    exit 1
 }
-
-grep -aqF "$TARGET" "$STRIP" || fail "header target not rendered"
-grep -aq 'last' "$STRIP" || fail "stats line not rendered"
-# Braille glyphs start with UTF-8 byte E2; stats are ASCII-only.
-LC_ALL=C grep -aq "$(printf '\342')" "$STRIP" || fail "no braille line glyphs"
-
-echo "PASS: header rendered"
-echo "PASS: braille line graph rendered"
-echo "PASS: pty smoke"
-rm -f "$LOG" "$STRIP"
+# shellcheck disable=SC1091
+. "$CONF"
+# shellcheck disable=SC1091
+. "$SUPPORT/packaging/smoke-pty.sh"

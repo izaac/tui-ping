@@ -23,9 +23,12 @@ terminal lifecycle, and widget plan before changing how this app drives `Tui.Ter
   checks and Hypothesis property tests through the shared `tools/py_check.sh` symlink with pinned
   nixpkgs tools; see docs/development.md "Python security audit". `just py-fmt` and `just py-test`
   are the formatting and test-only subsets.
-- Shared tools: `tools/` files are relative symlinks into the sibling `../tui-support` checkout
-  pinned at signed tag `v0.1.0` (`9eb44f732e04b7997c47dd3ea1442ca5a80464f9`); canonical copies and
-  the shared README live in `tui-support`. Local clones need `tui-support` next to `tui-ping`.
+- Shared tools: `tools/` files, test-only `tests/interactive/src/*` and
+  `tests/fuzz/src/fuzz_support.*` are relative symlinks into the sibling `../tui-support` checkout
+  pinned at signed tag `v0.1.1` (`38cf060b48e501497f4b889c5f3d83d329574e34`);
+  `tests/fuzz/run_fuzz.sh` and `packaging/*.sh` are thin wrappers sourcing shared support scripts,
+  with per-app metadata in `packaging/app.conf`. S3a support files require the next signed tag
+  `v0.1.1`. Local clones need `tui-support` next to `tui-ping`.
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
 
 ## Style
@@ -38,7 +41,10 @@ for intent only.
 
 - src/: the app, one unit per file. Pure logic lives in Ping_Parse and Ping_Stats so it stays
   headless-testable.
-- tests/: nested Alire crate with AUnit tests for the pure units.
+- tests/: nested Alire crate with AUnit tests for the pure units; interactive pty driver/C bridge
+  and fuzz seeds/dicts/GPR stay here (shared C/Ada support is symlinked from tui-support).
+- packaging/: `app.conf` metadata plus thin wrappers into `../tui-support/packaging/`; icons, man
+  page and docs stay here.
 - alire.toml: root manifest, MIT license, `[[actions]]` test action.
 
 ## Commits (house style, same as tui)
