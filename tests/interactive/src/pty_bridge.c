@@ -4,9 +4,10 @@
    this bridge through GNAT.Expect, so the subject sees a 24x80 tty while the
    driver stays headless. */
 
-#define _XOPEN_SOURCE 600
+#define _XOPEN_SOURCE 600 /* NOLINT(bugprone-reserved-identifier, cert-dcl37-c, cert-dcl51-cpp) */
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
@@ -19,7 +20,7 @@
 #include <time.h>
 #include <unistd.h>
 
-static volatile pid_t child_pid = -1;
+static volatile sig_atomic_t child_pid = -1;
 static volatile sig_atomic_t got_signal = 0;
 
 /* Kill the whole subject process group. Even after the leader has been
@@ -35,14 +36,24 @@ static void kill_group(pid_t pid) {
 
 static long now_ms(void) {
    struct timespec ts;
-   clock_gettime(CLOCK_MONOTONIC, &ts);
-   return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+   long ms;
+   memset(&ts, 0, sizeof ts);
+   if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
+      return 0;
+   if (ts.tv_sec < 0)
+      return 0;
+   if (ts.tv_sec > (time_t) ((LONG_MAX - 999L) / 1000L))
+      return LONG_MAX;
+   ms = (long) ts.tv_sec * 1000L + (long) (ts.tv_nsec / 1000000L);
+   return ms;
 }
 
 static void on_signal(int sig) {
+   int saved_errno = errno;
    got_signal = sig;
    if (child_pid > 0)
-      kill(-child_pid, SIGKILL);
+      (void) kill(-(pid_t) child_pid, SIGKILL);
+   errno = saved_errno;
 }
 
 static int write_all(int fd, const char *buf, ssize_t len) {
@@ -53,6 +64,8 @@ static int write_all(int fd, const char *buf, ssize_t len) {
             continue;
          return -1;
       }
+      if (n == 0 || n > len)
+         return -1;
       buf += n;
       len -= n;
    }
@@ -61,7 +74,7 @@ static int write_all(int fd, const char *buf, ssize_t len) {
 
 int main(int argc, char **argv) {
    if (argc < 2) {
-      fprintf(stderr, "usage: pty_bridge program [args...]\n");
+      fputs("usage: pty_bridge program [args...]\n", stderr);
       return 2;
    }
 
@@ -72,11 +85,13 @@ int main(int argc, char **argv) {
    }
    if (grantpt(master) != 0 || unlockpt(master) != 0) {
       perror("grantpt/unlockpt");
+      close(master);
       return 2;
    }
    char *sname = ptsname(master);
    if (sname == NULL) {
       perror("ptsname");
+      close(master);
       return 2;
    }
 
@@ -89,28 +104,51 @@ int main(int argc, char **argv) {
    pid_t pid = fork();
    if (pid < 0) {
       perror("fork");
+      close(master);
       return 2;
    }
    if (pid == 0) {
-      setsid();
+      if (setsid() < 0)
+         _exit(127);
       int slave = open(sname, O_RDWR);
       if (slave < 0)
          _exit(127);
-      ioctl(slave, TIOCSCTTY, 0);
-      dup2(slave, STDIN_FILENO);
-      dup2(slave, STDOUT_FILENO);
-      dup2(slave, STDERR_FILENO);
+      if (ioctl(slave, TIOCSCTTY, 0) != 0) {
+         close(slave);
+         _exit(127);
+      }
+      if (dup2(slave, STDIN_FILENO) < 0 ||
+          dup2(slave, STDOUT_FILENO) < 0 ||
+          dup2(slave, STDERR_FILENO) < 0) {
+         close(slave);
+         _exit(127);
+      }
       if (slave > STDERR_FILENO)
          close(slave);
       close(master);
+      /* The test driver supplies the subject argv; no shell is used. */
+      /* flawfinder: ignore */
       execvp(argv[1], &argv[1]);
       _exit(127);
    }
 
-   child_pid = pid;
-   signal(SIGINT, on_signal);
-   signal(SIGTERM, on_signal);
-   signal(SIGHUP, on_signal);
+   child_pid = (sig_atomic_t) pid;
+   struct sigaction sa;
+   memset(&sa, 0, sizeof sa);
+   sa.sa_handler = on_signal;
+   sigemptyset(&sa.sa_mask);
+   sa.sa_flags = 0;
+   if (sigaction(SIGINT, &sa, NULL) != 0 ||
+       sigaction(SIGTERM, &sa, NULL) != 0 ||
+       sigaction(SIGHUP, &sa, NULL) != 0) {
+      perror("sigaction");
+      kill_group(pid);
+      int reap_status = 0;
+      while (waitpid(pid, &reap_status, 0) < 0 && errno == EINTR)
+         ;
+      close(master);
+      return 2;
+   }
 
    int stdin_open = 1;
    int master_open = 1;
@@ -190,7 +228,6 @@ int main(int argc, char **argv) {
    if (!child_done) {
       while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
          ;
-      child_done = 1;
    }
 
    /* Drain remaining buffered output, but bound the wait: a process
@@ -198,7 +235,9 @@ int main(int argc, char **argv) {
       master readable after exit) must not hang teardown forever. Poll
       in 200 ms slices with a 1 s total cap, read only when poll signals,
       and stop on timeout, EOF, or error. */
-   long drain_deadline = now_ms() + 1000;
+   long start_ms = now_ms();
+   long drain_deadline =
+     (start_ms > LONG_MAX - 1000L) ? LONG_MAX : start_ms + 1000L;
    for (;;) {
       long remaining = drain_deadline - now_ms();
       if (remaining <= 0)
@@ -232,7 +271,7 @@ int main(int argc, char **argv) {
    close(master);
 
    if (got_signal)
-      return 128 + got_signal;
+      return 128 + (int) got_signal;
    if (WIFEXITED(status))
       return WEXITSTATUS(status);
    if (WIFSIGNALED(status))

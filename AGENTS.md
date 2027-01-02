@@ -16,6 +16,9 @@ terminal lifecycle, and widget plan before changing how this app drives `Tui.Ter
 - Run: `alr run` (defaults to 1.1.1.1) or `alr run -- <target>`.
 - Tests: live in the nested tests/ crate; AUnit is a test-only dependency and must never appear in
   the root alire.toml depends-on.
+- C audit: `just c-audit` runs the per-repo vendored `tools/c_audit.sh` copy (same content as
+  `../tui/tools/c_audit.sh`; keep in sync) over `tests/interactive/src/pty_bridge.c`; CI runs the
+  standalone `.github/workflows/c-audit.yml`. See `docs/development.md`.
 - The `tui` library is pinned locally with `alr with tui --use ../tui`.
 
 ## Style

@@ -177,6 +177,14 @@ status (2027-01-01): 205 checks all proved (116 run-time checks, 40 assertions, 
 contracts, 11 initialization checks, 19 termination checks), 0 unproved, 0 justified, no
 `pragma Assume`.
 
+The test-only C pty bridge is covered by the C shim security audit gate: `just c-audit` runs the
+per-repo vendored `tools/c_audit.sh` copy (same content as `../tui/tools/c_audit.sh`; keep in sync)
+with strict C11 compile, clang analyzer and clang-tidy, cppcheck, flawfinder, GCC `-fanalyzer`,
+ASan/UBSan harnesses, Valgrind on Linux and CBMC bounded checks. CI runs the standalone
+`.github/workflows/c-audit.yml` with SHA-pinned checkout and apt-installed tools (not
+hermetic/pinned; future hygiene stage). See [docs/development.md](docs/development.md) for scope,
+tool versions, findings and limitations.
+
 ### Fuzzing
 
 `tests/fuzz/` holds pure Ada stdin harnesses for `Ping_Parse.Parse_Line`, `Ping_CLI.Parse` and

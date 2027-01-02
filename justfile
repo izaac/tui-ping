@@ -56,6 +56,17 @@ packages version arch="amd64":
         sh packaging/package.sh "{{version}}" "{{arch}}" "$fmt"
     done
 
+# Run the C shim security audit gate (analyzers, sanitizers, Valgrind, formal).
+c-audit:
+    #!/bin/sh
+    set -eu
+    if [ "$(uname -s)" = Darwin ]; then
+        pkgs="nixpkgs#clang-tools nixpkgs#cppcheck nixpkgs#flawfinder nixpkgs#cbmc nixpkgs#gcc nixpkgs#python3"
+    else
+        pkgs="nixpkgs#clang nixpkgs#clang-tools nixpkgs#cppcheck nixpkgs#flawfinder nixpkgs#cbmc nixpkgs#gcc nixpkgs#valgrind nixpkgs#frama-c nixpkgs#python3"
+    fi
+    nix shell $pkgs -c sh tools/c_audit.sh
+
 # Lint and format-check Markdown (rumdl + prettier, same as nixos-config).
 lint-md:
     nix shell nixpkgs#prettier nixpkgs#rumdl -c sh -c 'prettier --check "**/*.md" && rumdl check .'

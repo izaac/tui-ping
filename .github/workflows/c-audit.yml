@@ -1,0 +1,30 @@
+name: C Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  c-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Install C audit tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang clang-tidy cppcheck flawfinder gcc cbmc valgrind python3
+
+      - name: Run C audit
+        run: |
+          set -euo pipefail
+          C_AUDIT_REQUIRE_ALL=1 sh tools/c_audit.sh
