@@ -32,6 +32,14 @@ jobs:
           path: tui-ping
           persist-credentials: false
 
+      - name: Checkout tui library
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: izaac/tui
+          ref: 188e0e530abbb994773a363a1dd863d79b9ebebf # v0.4.0
+          path: tui
+          persist-credentials: false
+
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
       - name: Build and run AFL++ dumb-mode fuzzing
@@ -39,10 +47,11 @@ jobs:
         run: |
           set -euo pipefail
           nix shell \
+            github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#alire \
             github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#gnat \
             github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#gprbuild \
             github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#aflplusplus \
-            -c sh tests/fuzz/run_fuzz.sh --dumb --seconds 20 --afl-out fuzz-out
+            -c sh -c 'alr -n build && sh tests/fuzz/run_fuzz.sh --dumb --seconds 20 --afl-out fuzz-out'
 
       - name: Package fuzzing artifacts
         if: always()
